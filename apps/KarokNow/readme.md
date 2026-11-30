@@ -18,6 +18,8 @@ KarokNow plays karaoke versions of songs (the singing already removed, the words
 
 Click a song to play it. Drag the ⋮⋮ handle to move a song, and press ✕ to remove one. Use Full screen for the TV.
 
+**Two screens:** press **Playlist in its own window** at the top. The playlist opens in a second window you can drag to your other screen, and the first window shows only the video (put it on the TV and press Full screen). Everything you do in the playlist window controls the video, and both windows always show the same songs. Close the playlist window, or press **Bring the playlist back**, to go back to one window.
+
 Videos whose owner doesn't allow playing on other sites are skipped and marked ⚠.
 
 ## Good to know

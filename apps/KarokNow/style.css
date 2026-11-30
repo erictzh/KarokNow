@@ -417,3 +417,29 @@ body.kn-stacked .kn-subtitle { display: none; }
     .kn-controls { gap: 6px; }
     .kn-controls-gap { display: none; }
 }
+
+/* ---- Two windows ---- */
+/* Video window while the playlist is in its own window: video only. */
+body.kn-popped .kn-list-col,
+body.kn-popped .kn-divider { display: none; }
+body.kn-popped .kn-video-col { flex: 1 1 auto; }
+
+/* Playlist window: no video; now playing and the buttons on top, the list below. */
+body.kn-remote .kn-split { flex-direction: column; }
+body.kn-remote .kn-stage,
+body.kn-remote .kn-divider,
+body.kn-remote #kn-fullscreen,
+body.kn-remote #kn-popout,
+body.kn-remote #kn-install { display: none; }
+body.kn-remote .kn-video-col {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--ui-border);
+}
+body.kn-remote .kn-list-col { min-width: 0; border-left: 0; }
+.kn-banner button { margin-left: 8px; }
+@media (max-width: 520px) {
+    #kn-popout { display: none; }
+}

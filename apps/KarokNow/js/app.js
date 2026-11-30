@@ -12,6 +12,14 @@
     const S = state.settings;
     const save = () => KN.storage.save(state);
 
+    /* Two windows (for two screens): the normal window plays the video; a second
+       window opened with ?view=playlist shows only the playlist and sends it commands.
+       They talk over a BroadcastChannel; playlists stay in step through localStorage. */
+    const IS_REMOTE = new URLSearchParams(location.search).get("view") === "playlist";
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("karoknow") : null;
+    const send = (m) => { if (channel) channel.postMessage(m); };
+    let remoteStatus = { state: -1, upNext: null, at: 0 };  // in the playlist window: what the video window last said
+
     /* What is playing: the playlist it came from and the song's video ID. */
     let playing = { plId: null, songId: null };
     let upNextTimer = null;
@@ -106,12 +114,23 @@
 
     function renderNow() {
         const s = playingSong();
-        $("kn-now-title").textContent = s ? KN.playlist.songLabel(s) : "Nothing yet";
-        const st = KN.player.state();
+        let label = s ? KN.playlist.songLabel(s) : "Nothing yet";
+        if (IS_REMOTE && remoteStatus.upNext) label = "Up next: " + remoteStatus.upNext;
+        else if (IS_REMOTE && !s && remoteStatus.idle) label = remoteStatus.idle;
+        $("kn-now-title").textContent = label;
+        const st = IS_REMOTE ? remoteStatus.state : KN.player.state();
         const isPlaying = st === KN.player.STATE.PLAYING || st === KN.player.STATE.BUFFERING;
         $("kn-play").innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
         $("kn-play").title = isPlaying ? "Pause" : "Play";
         $("kn-play").setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+        if (!IS_REMOTE) sendStatus();
+    }
+
+    /* Video window -> playlist window: what is playing now. */
+    function sendStatus() {
+        const n = upNext && KN.playlist.byId(KN.playlist.find(upNext.plId), upNext.id);
+        const idle = $("kn-empty").hidden ? null : $("kn-empty").querySelector(".kn-overlay-big").textContent;
+        send({ t: "status", playing, state: KN.player.state(), upNext: n ? KN.playlist.songLabel(n) : null, idle });
     }
 
     function renderModes() {
@@ -132,9 +151,11 @@
         upNextTimer = null;
         upNext = null;
         $("kn-upnext").hidden = true;
+        if (!IS_REMOTE) sendStatus();
     }
 
     function playSong(plId, songId) {
+        if (IS_REMOTE) return send({ t: "cmd", cmd: "play", plId, songId });
         cancelUpNext();
         const pl = KN.playlist.find(plId);
         const s = KN.playlist.byId(pl, songId);
@@ -170,6 +191,7 @@
         clearTimeout(upNextTimer);
         upNext = { plId: pl.id, id: next.id };
         upNextTimer = setTimeout(() => playSong(pl.id, next.id), UP_NEXT_MS);
+        sendStatus();
     }
 
     function goPrev() {
@@ -183,7 +205,7 @@
         const pl = KN.playlist.current();
         const view = pl && pl.source === S.source ? pl : null;
         const first = view && view.songs.find((s) => s.status !== "unplayable");
-        if (first) playSong(view.id, first.id);
+        if (first) playSong(view.id, first.id); // (in the playlist window this sends a command)
         else toast("Add a song first.");
     }
 
@@ -211,22 +233,28 @@
         }
     });
 
+    function togglePlay() {
+        const st = KN.player.state();
+        const P = KN.player.STATE;
+        if (upNext) { const n = upNext; cancelUpNext(); playSong(n.plId, n.id); }
+        else if (st === P.PLAYING || st === P.BUFFERING) KN.player.pause();
+        else if (playingSong() && (st === P.PAUSED || st === P.CUED)) KN.player.resume();
+        else if (playingSong()) playSong(playing.plId, playing.songId);
+        else playFirst();
+    }
+    function nextPressed() {
+        if (upNext) { const n = upNext; cancelUpNext(); return playSong(n.plId, n.id); }
+        if (playing.songId) goNext(false); else playFirst();
+    }
+    function restartPressed() { if (playing.songId) KN.player.restart(); }
+
     function wirePlayer() {
-        $("kn-play").addEventListener("click", () => {
-            const st = KN.player.state();
-            const P = KN.player.STATE;
-            if (upNext) { const n = upNext; cancelUpNext(); playSong(n.plId, n.id); }
-            else if (st === P.PLAYING || st === P.BUFFERING) KN.player.pause();
-            else if (playingSong() && (st === P.PAUSED || st === P.CUED)) KN.player.resume();
-            else if (playingSong()) playSong(playing.plId, playing.songId);
-            else playFirst();
-        });
-        $("kn-next").addEventListener("click", () => {
-            if (upNext) { const n = upNext; cancelUpNext(); return playSong(n.plId, n.id); }
-            if (playing.songId) goNext(false); else playFirst();
-        });
-        $("kn-prev").addEventListener("click", goPrev);
-        $("kn-restart").addEventListener("click", () => { if (playing.songId) KN.player.restart(); });
+        // In the playlist window the buttons send commands to the video window.
+        const act = (cmd, here) => () => (IS_REMOTE ? send({ t: "cmd", cmd }) : here());
+        $("kn-play").addEventListener("click", act("toggle", togglePlay));
+        $("kn-next").addEventListener("click", act("next", nextPressed));
+        $("kn-prev").addEventListener("click", act("prev", goPrev));
+        $("kn-restart").addEventListener("click", act("restart", restartPressed));
         $("kn-shuffle").addEventListener("click", () => { S.shuffle = !S.shuffle; save(); renderModes(); });
         $("kn-repeat").addEventListener("click", () => {
             S.repeat = { off: "all", all: "one", one: "off" }[S.repeat] || "off";
@@ -646,13 +674,109 @@
         });
     }
 
+    /* ---- Two windows ---- */
+    let lastRemoteAt = 0;
+    let popped = false;
+
+    function setPopped(on) {
+        popped = on;
+        document.body.classList.toggle("kn-popped", on);
+        $("kn-popout").textContent = on ? "Bring the playlist back" : "Playlist in its own window";
+        KN.layout.apply();
+    }
+
+    /* Reload playlists and settings after the other window saved them. */
+    function reloadFromStorage() {
+        const fresh = KN.storage.load();
+        state.playlists = fresh.playlists;
+        Object.assign(S, fresh.settings);
+        KN.playlist.init(state, onStateChange);
+        if (!IS_REMOTE) KN.layout.apply();
+        renderAll();
+        applySearchMode();
+    }
+
+    function wireWindows() {
+        window.addEventListener("storage", (e) => { if (e.key === "karoknow:v1") reloadFromStorage(); });
+        if (!channel) { $("kn-popout").hidden = true; return; }
+
+        if (IS_REMOTE) {
+            document.body.classList.add("kn-remote");
+            document.title = "KarokNow playlist";
+            channel.onmessage = (e) => {
+                const m = e.data || {};
+                if (m.t === "status") {
+                    const changed = !remoteStatus.at || m.playing.songId !== playing.songId || m.playing.plId !== playing.plId;
+                    playing = m.playing;
+                    remoteStatus = { state: m.state, upNext: m.upNext, idle: m.idle, at: Date.now() };
+                    if (changed) renderSongs();
+                    renderNow();
+                    $("kn-file-warning").hidden = true;
+                } else if (m.t === "main-up") {
+                    send({ t: "hello" });
+                } else if (m.t === "close-remote") {
+                    detached = true;
+                    window.close();
+                    // A window KarokNow didn't open can't close itself: stop controlling and say so.
+                    $("kn-file-warning").textContent = "The playlist is back in the video window. You can close this window.";
+                    $("kn-file-warning").hidden = false;
+                }
+            };
+            let detached = false;
+            send({ t: "hello" });
+            setInterval(() => {
+                if (detached) return;
+                send({ t: "ping" });
+                // No word from the video window for a while: offer to open it.
+                const gone = Date.now() - remoteStatus.at > 6000;
+                if (gone && $("kn-file-warning").hidden) {
+                    $("kn-file-warning").innerHTML = "The video window isn't open. <button type=\"button\" id=\"kn-open-main\">Open the video window</button>";
+                    $("kn-file-warning").hidden = false;
+                    $("kn-open-main").addEventListener("click", () => window.open(location.pathname, "karoknow"));
+                }
+            }, 2000);
+            window.addEventListener("pagehide", () => send({ t: "bye" }));
+            return;
+        }
+
+        // The video window
+        channel.onmessage = (e) => {
+            const m = e.data || {};
+            if (m.t === "hello" || m.t === "ping") {
+                lastRemoteAt = Date.now();
+                if (!popped) setPopped(true);
+                if (m.t === "hello") sendStatus();
+            } else if (m.t === "bye") {
+                setPopped(false);
+            } else if (m.t === "cmd") {
+                if (m.cmd === "play") playSong(m.plId, m.songId);
+                else if (m.cmd === "toggle") togglePlay();
+                else if (m.cmd === "next") nextPressed();
+                else if (m.cmd === "prev") goPrev();
+                else if (m.cmd === "restart") restartPressed();
+            }
+        };
+        send({ t: "main-up" });
+        setInterval(() => {
+            if (!popped) return;
+            if (Date.now() - lastRemoteAt > 6000) setPopped(false); // the playlist window was closed
+            else sendStatus();
+        }, 2000);
+        $("kn-popout").addEventListener("click", () => {
+            if (popped) { send({ t: "close-remote" }); setPopped(false); return; }
+            const w = window.open(location.pathname + "?view=playlist", "karoknow-playlist", "popup=yes,width=520,height=860");
+            if (!w) toast("The browser blocked the new window. Allow pop-ups for this site and try again.");
+        });
+    }
+
     /* ---- Start ---- */
     function start() {
         window.name = "karoknow"; // so the bookmarklet reuses this tab
         if (location.protocol === "file:") $("kn-file-warning").hidden = false;
 
         KN.playlist.init(state, onStateChange);
-        KN.layout.init(S, save);
+        if (!IS_REMOTE) KN.layout.init(S, save);
+        else KN.layout.apply = () => {};
         wirePlayer();
         wirePlaylists();
         wireAdding();
@@ -676,6 +800,8 @@
         KN.playlist.fillMissing();
 
         wireInstall();
+        wireWindows();
+        if (IS_REMOTE) return; // the video window plays; this one only shows the list
         KN.player.init("kn-player").catch((e) => showEmpty("YouTube isn't reachable", e.message));
     }
 
