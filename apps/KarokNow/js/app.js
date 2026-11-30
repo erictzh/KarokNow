@@ -238,6 +238,18 @@
         else toast("Add a song first.");
     }
 
+    /* ---- Sound on this screen: off when another screen (the car) plays the sound ---- */
+    function applySound() {
+        if (S.mainMuted) KN.player.mute(); else KN.player.unmute();
+    }
+    function renderSound() {
+        const b = $("kn-sound");
+        b.textContent = S.mainMuted ? "Sound: off" : "Sound: on";
+        b.setAttribute("aria-pressed", String(!!S.mainMuted));
+        b.classList.toggle("is-choice", !!S.mainMuted);
+    }
+    KN.player.on("ready", () => { if (S.mainMuted) applySound(); });
+
     KN.player.on("state", (st) => {
         const P = KN.player.STATE;
         if (st === P.PLAYING) {
@@ -279,6 +291,14 @@
     function restartPressed() { if (playing.songId) KN.player.restart(); }
 
     function wirePlayer() {
+        renderSound();
+        $("kn-sound").addEventListener("click", () => {
+            S.mainMuted = !S.mainMuted;
+            save();
+            applySound();
+            renderSound();
+            toast(S.mainMuted ? "This screen is silent now. Press Start with sound on the screen that should be heard." : "Sound is on for this screen.");
+        });
         // In the playlist window the buttons send commands to the video window.
         const act = (cmd, here) => () => (IS_REMOTE ? send({ t: "cmd", cmd }) : here());
         $("kn-play").addEventListener("click", act("toggle", togglePlay));

@@ -170,6 +170,8 @@ One screen plays with sound and runs the room (the **main screen**). Any other d
 - Tap the video to show the buttons (**Unmute** or **Mute**, **Full screen**, **Back to the room**); they hide again after a few seconds.
 - The main screen shows how many extra screens are connected, for example "Room 1234 · 3 guests · 1 screen".
 
+**Sound from the extra screen only (for example the car's speakers):** press **Start with sound** on the extra screen, and press **Sound: on** at the bottom of the main screen so it reads **Sound: off**. The main screen then plays silently and the extra screen has the sound. The main screen remembers this. Press it again to hear the main screen. Singers' phones never play sound.
+
 Good to know: screens stay within about a quarter to half a second of each other, and each screen plays its own YouTube video, so ads can appear at different times; the extra screen catches up after an ad. If you make a new room code, the extra screen link changes too.
 
 ### Party setups

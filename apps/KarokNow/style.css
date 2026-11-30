@@ -430,6 +430,7 @@ body.kn-remote .kn-split { flex-direction: column; }
 body.kn-remote .kn-stage,
 body.kn-remote .kn-divider,
 body.kn-remote #kn-fullscreen,
+body.kn-remote #kn-sound,
 body.kn-remote #kn-popout,
 body.kn-remote #kn-install { display: none; }
 body.kn-remote .kn-video-col {

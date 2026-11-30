@@ -18,6 +18,7 @@
         source: "local",      // which tab is showing
         currentPlaylistId: null,
         panelTab: "",         // phone layout: "add" | "list"; empty until the person chooses
+        mainMuted: false,     // this screen plays silently (another screen has the sound)
         roomOpen: false,
         roomCode: "",
         roomKey: "",
