@@ -939,6 +939,8 @@
     /* ---- Start ---- */
     function start() {
         window.name = "karoknow"; // so the bookmarklet reuses this tab
+        $("kn-build").textContent = KN.BUILD || "?";
+        $("kn-build-2").textContent = KN.BUILD || "?";
         if (location.protocol === "file:") $("kn-file-warning").hidden = false;
 
         KN.playlist.init(state, onStateChange);

@@ -8,7 +8,7 @@ It is built as a ZineNow app, with the same look and the same folder layout, so 
 
 KarokNow has to be opened from a web address. YouTube's player won't play videos on a page opened straight from a file.
 
-- **GitHub Pages:** in the repository's Settings → Pages, publish from the `main` branch, root folder. Then open `https://<user>.github.io/<repo>/`.
+- **GitHub Pages:** in the repository's Settings → Pages, publish from the `main` branch, root folder. Then open https://erictzh.github.io/KarokNow/ (the address is case-sensitive: capital K and N).
 - **On your computer:** in this folder, run `npx serve` and open the address it shows.
 
 ## What's in the folder
@@ -31,6 +31,10 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
 | `apps/KarokNow/manifest.webmanifest`, `sw.js`, `icons/` | Let it be installed as an app and appear in the Android Share menu |
 | `shared/styles/` | Copies of ZineNow's shared styles (colours, buttons, top bar, switches, scrollbars) |
 | `karoknow-helper/` | Optional program for your computer: search without an API key (see its README) |
+
+## Build number
+
+The top bar shows `build xxxxxxx`, a fingerprint of the app's files, so you can tell whether a device has the latest version. After changing anything in `apps/KarokNow/` or `shared/`, run `node tools/build-number.mjs` before publishing (`--check` tells you if it's out of date).
 
 ## Adding it to ZineNow later
 

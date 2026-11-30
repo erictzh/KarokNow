@@ -245,6 +245,7 @@
     }
 
     /* ---- Start ---- */
+    $("g-build").textContent = KN.BUILD || "?";
     $("g-join-btn").addEventListener("click", join);
     $("g-code").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
     $("g-name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("g-code").focus(); });

@@ -472,3 +472,4 @@ body.kn-remote .kn-list-col { min-width: 0; border-left: 0; }
 #kn-room-btn { border-color: var(--ui-accent); color: var(--ui-fg); }
 body.kn-remote #kn-room-btn { display: none; }
 .kn-mono { font-family: var(--ui-mono); color: var(--ui-fg); }
+.kn-about { font-size: 11px; color: var(--ui-fg-muted); }

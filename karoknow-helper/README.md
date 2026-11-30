@@ -33,11 +33,11 @@ Double-click `start-helper.command`. (The first time, macOS may say it's from an
    ```
 
    ```bash
-   git clone https://github.com/erictzh/karoknow
+   git clone https://github.com/erictzh/KarokNow
    ```
 
    ```bash
-   bash karoknow/karoknow-helper/setup-termux.sh
+   bash KarokNow/karoknow-helper/setup-termux.sh
    ```
 
 3. **A button on your home screen:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper**.

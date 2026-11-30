@@ -20,7 +20,7 @@
 <header class="topbar">
   <div class="topbar-brand">
     <div class="kn-wordmark"><span class="kn-w-karok">Karok</span><span class="kn-w-now">Now</span></div>
-    <div class="topbar-subtitle kn-subtitle">Karaoke from YouTube</div>
+    <div class="topbar-subtitle kn-subtitle" title="Build number: changes whenever the app is updated">Karaoke from YouTube · build <span id="kn-build">?</span></div>
   </div>
   <div class="topbar-actions">
     <button type="button" id="kn-room-btn" hidden title="How guests join the room"></button>
@@ -209,6 +209,8 @@
       <div id="kn-import-msg" class="kn-help"></div>
     </div>
 
+    <div class="kn-set kn-about">KarokNow · build <span id="kn-build-2">?</span></div>
+
   </div>
 </div>
 
@@ -233,6 +235,7 @@
 
 <div id="kn-toast" class="kn-toast" role="status" aria-live="polite"></div>
 
+<script src="js/build.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/player.js"></script>
