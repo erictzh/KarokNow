@@ -44,7 +44,7 @@ That's all you need. Everything below is extra.
 - **Several playlists:** use **New**, **Rename** and **Delete** next to the playlist name, for example "Party" and "Malay hits".
 - **Songs marked ⚠** can't be played inside other websites (the uploader doesn't allow it) or were removed. KarokNow skips them by itself.
 - **Resize the two sides:** drag the line between the video and the list. Double-click it to go back to normal.
-- **On a phone or a narrow window** the video sits on top, and below it **Add songs** and **Playlist** are two tabs (the Playlist tab shows how many songs there are). The tab you choose is remembered; it opens on Add songs while the playlist is empty. On a computer screen both are shown side by side, so there are no tabs.
+- **Add songs and Playlist as two tabs:** on a phone, a tablet, or a narrow window, **Add songs** and **Playlist** are two tabs (the Playlist tab shows how many songs there are). The tab you choose is remembered; it opens on Add songs while the playlist is empty. A computer with a mouse shows them together by default. In **Settings → Add songs and playlist** you can choose **Automatic** (tabs on touch screens), **Always two tabs**, or **Always together**.
 - **Make buttons and text bigger or smaller:** press the **gear** at the bottom left and move **Interface size** (75% to 175%). The video isn't affected. It's remembered in that browser; singers' phones have their own gear on the guest page.
 
 ## Two screens: the playlist in its own window

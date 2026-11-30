@@ -550,9 +550,11 @@ body.kn-popped .kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
 .kn-helper-open { align-self: flex-start; display: inline-block; }
 .kn-helper-open[hidden] { display: none; }
 
-/* ---- Phone layout: Add songs | Playlist as two tabs (wide screens show both) ---- */
+/* ---- Add songs | Playlist as two tabs: on narrow screens, and on touch screens of any size (the layout
+   setting: Automatic / Always tabs / Always side by side). body.kn-tabs-on is set by app.js. ---- */
 .kn-tabs { display: none; }
-body.kn-stacked .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--ui-border); }
+body.kn-stacked .kn-tabs,
+body.kn-tabs-on .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--ui-border); }
 .kn-tab {
     flex: 1 1 0;
     min-height: 44px;
@@ -573,7 +575,12 @@ body.kn-stacked .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px sol
 @keyframes kn-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 /* Playlist tab: only the songs. Add songs tab: only the add box. */
 body.kn-stacked.kn-tab-list #kn-add-local,
-body.kn-stacked.kn-tab-list #kn-add-youtube { display: none; }
+body.kn-stacked.kn-tab-list #kn-add-youtube,
+body.kn-tabs-on.kn-tab-list #kn-add-local,
+body.kn-tabs-on.kn-tab-list #kn-add-youtube { display: none; }
 body.kn-stacked.kn-tab-add .kn-list-head,
-body.kn-stacked.kn-tab-add #kn-songs { display: none; }
-body.kn-stacked #kn-add-local > .kn-card-title { display: none; }
+body.kn-stacked.kn-tab-add #kn-songs,
+body.kn-tabs-on.kn-tab-add .kn-list-head,
+body.kn-tabs-on.kn-tab-add #kn-songs { display: none; }
+body.kn-stacked #kn-add-local > .kn-card-title,
+body.kn-tabs-on #kn-add-local > .kn-card-title { display: none; }
