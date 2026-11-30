@@ -1,7 +1,7 @@
 /* KarokNow's service worker: lets the app be installed and open without a connection.
    Always tries the network first, so an update shows up on the next load; the saved
    copy is only used when there's no connection. YouTube itself still needs the internet. */
-const CACHE = "karoknow-v2";
+const CACHE = "karoknow-v3";
 const SHELL = [
     "./", "index.html", "style.css", "manifest.webmanifest", "app-logo.png",
     "js/build.js", "js/storage.js", "js/sources.js", "js/player.js", "js/playlist.js", "js/layout.js", "js/search.js", "js/room.js", "js/app.js", "vendor/qrcode.js",
@@ -26,8 +26,13 @@ self.addEventListener("fetch", (e) => {
     if (req.method !== "GET" || url.origin !== self.location.origin) return;
     // Pages opened with ?add= or a share use the same saved page.
     const key = req.mode === "navigate" ? new Request(url.origin + url.pathname) : req;
+    // Always ask the server whether a file changed (cheap when it hasn't), instead of
+    // trusting the browser's saved copy, which GitHub Pages allows for 10 minutes.
+    const fresh = req.mode === "navigate"
+        ? fetch(url.href, { cache: "no-cache", credentials: "same-origin" })
+        : fetch(new Request(req, { cache: "no-cache" }));
     e.respondWith(
-        fetch(req)
+        fresh
             .then((res) => {
                 if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
                 return res;
