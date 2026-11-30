@@ -17,17 +17,23 @@ fi
 npm install
 
 mkdir -p ~/.shortcuts ~/.termux/boot
+# Both get the newest KarokNow first (a few seconds; skipped when there's no internet),
+# so the guest page on singers' phones is always the latest version.
 cat > ~/.shortcuts/KarokNow-helper <<SCRIPT
 #!/data/data/com.termux/files/usr/bin/bash
-# Home-screen button: starts the KarokNow helper and keeps the device from stopping it.
+# Home-screen button: gets the newest KarokNow, starts the helper, and keeps the device from stopping it.
 termux-wake-lock
-cd "$DIR" && node server.mjs
+echo "Getting the newest KarokNow..."
+timeout 30 git -C "$DIR/.." pull --ff-only || echo "Couldn't update (no internet?). Starting the version already here."
+cd "$DIR" && (npm install --silent >/dev/null 2>&1 || true) && node server.mjs
 SCRIPT
 cat > ~/.termux/boot/karoknow-helper <<SCRIPT
 #!/data/data/com.termux/files/usr/bin/bash
-# Starts the KarokNow helper in the background when the device turns on.
+# Starts the KarokNow helper in the background when the device turns on (newest version first).
 termux-wake-lock
-cd "$DIR" && node server.mjs >> ~/karoknow-helper.log 2>&1
+sleep 20
+timeout 30 git -C "$DIR/.." pull --ff-only >> ~/karoknow-helper.log 2>&1
+cd "$DIR" && (npm install --silent >/dev/null 2>&1 || true) && node server.mjs >> ~/karoknow-helper.log 2>&1
 SCRIPT
 chmod +x ~/.shortcuts/KarokNow-helper ~/.termux/boot/karoknow-helper
 
