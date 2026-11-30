@@ -44,6 +44,8 @@ Double-click `start-helper.command`. (The first time, macOS may say it's from an
 
    The home-screen button and the start-when-the-device-turns-on option fetch the newest KarokNow each time before starting, so singers' phones get the latest guest page. To update by hand: `cd ~/KarokNow && git pull`, then start the helper again.
 
+   The setup also adds short commands you can type in Termux: **`karok`** (gets the newest version and starts the helper), **`karok-update`** (only gets the newest version) and **`karok-check`** (one test search, if searching fails).
+
 3. **A button on your home screen:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper**.
 4. **Start when the device turns on (optional):** install **Termux:Boot** from F-Droid and open it once.
 

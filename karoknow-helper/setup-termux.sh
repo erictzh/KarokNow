@@ -37,9 +37,34 @@ cd "$DIR" && (npm install --silent >/dev/null 2>&1 || true) && node server.mjs >
 SCRIPT
 chmod +x ~/.shortcuts/KarokNow-helper ~/.termux/boot/karoknow-helper
 
+# Short commands you can type in Termux: karok, karok-update, karok-check
+BIN="${PREFIX:-/data/data/com.termux/files/usr}/bin"
+cat > "$BIN/karok-update" <<SCRIPT
+#!/data/data/com.termux/files/usr/bin/bash
+# Gets the newest KarokNow (and the helper's parts).
+echo "Getting the newest KarokNow..."
+timeout 30 git -C "$DIR/.." pull --ff-only || echo "Couldn't update (no internet?). Keeping the version already here."
+cd "$DIR" && npm install --silent >/dev/null 2>&1 || true
+SCRIPT
+cat > "$BIN/karok" <<SCRIPT
+#!/data/data/com.termux/files/usr/bin/bash
+# Gets the newest KarokNow, then starts the helper. Stop it with CTRL, then c.
+termux-wake-lock 2>/dev/null || true
+karok-update
+cd "$DIR" && node server.mjs
+SCRIPT
+cat > "$BIN/karok-check" <<SCRIPT
+#!/data/data/com.termux/files/usr/bin/bash
+# One test search, to find out why searching fails (stop the helper first).
+cd "$DIR" && node check-search.mjs
+SCRIPT
+chmod +x "$BIN/karok" "$BIN/karok-update" "$BIN/karok-check"
+
 echo
 echo "Done."
 echo "Home-screen button: install Termux:Widget (F-Droid), add its widget to your home screen,"
 echo "  and tap 'KarokNow-helper'."
 echo "Start when the device turns on: install Termux:Boot (F-Droid) and open it once."
-echo "Or start it now:  node server.mjs"
+echo "Or type:  karok         (gets the newest version and starts the helper)"
+echo "         karok-update  (only gets the newest version)"
+echo "         karok-check   (one test search, if searching fails)"

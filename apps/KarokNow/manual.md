@@ -116,6 +116,14 @@ Next time, just press **Start the helper** in Settings, or double-click **start-
 4. **Optional:** install **Termux:Boot** from F-Droid and open it once, and the helper starts by itself when the device turns on.
 5. Keep the device plugged in. In Termux's notification, tap **Acquire wakelock** so Android doesn't stop the helper.
 
+**Short commands:** after the setup, you can type these in Termux instead of the long ones:
+
+| Type | What it does |
+| --- | --- |
+| `karok` | Gets the newest KarokNow, then starts the helper (stop it with CTRL, then c) |
+| `karok-update` | Only gets the newest KarokNow |
+| `karok-check` | One test search, to find out why searching fails |
+
 When the helper starts, it shows its addresses, for example `http://192.168.1.20:8787`.
 
 **Keeping it up to date:** the page singers' phones open comes from the helper's own copy of KarokNow, not from the github.io site, so it updates only when the helper's copy does. The home-screen button fetches the newest version each time it starts the helper. To update by hand, stop the helper (CTRL, then c), type `cd ~/KarokNow && git pull`, and start it again. On Windows or Mac, download the ZIP again.
