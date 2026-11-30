@@ -131,6 +131,7 @@
         const n = upNext && KN.playlist.byId(KN.playlist.find(upNext.plId), upNext.id);
         const idle = $("kn-empty").hidden ? null : $("kn-empty").querySelector(".kn-overlay-big").textContent;
         send({ t: "status", playing, state: KN.player.state(), upNext: n ? KN.playlist.songLabel(n) : null, idle });
+        publishRoom();
     }
 
     function renderModes() {
@@ -321,7 +322,7 @@
             deleteArmed = null;
             btn.textContent = "Delete";
             btn.classList.remove("is-choice");
-            if (playing.plId === pl.id) { KN.player.stop(); playing = { plId: null, songId: null }; showEmpty("Add a song to start", "Paste a YouTube karaoke link under \"Add songs\"."); }
+            if (playing.plId === pl.id) { KN.player.stop(); playing = { plId: null, songId: null }; showEmpty("", ""); }
             KN.playlist.remove(pl);
             toast("Deleted \"" + pl.name + "\".");
         });
@@ -651,6 +652,7 @@
         renderSongs();
         renderSource();
         renderNow();
+        publishRoom();
     }
 
     /* ---- Install as an app (adds it to the Android Share menu too) ---- */
@@ -769,6 +771,131 @@
         });
     }
 
+    /* ---- Room: guests add songs from their phones ---- */
+    /* The playlist guests' songs go into: the one playing if it is a local one,
+       otherwise the open local playlist. */
+    function roomList() {
+        const pl = playingList();
+        return pl && pl.source === "local" ? pl : KN.playlist.localTarget();
+    }
+
+    function roomSnapshot() {
+        const pl = playingList() || KN.playlist.current() || state.playlists[0];
+        const now = playingSong();
+        const st = KN.player.state();
+        const i = now ? pl.songs.indexOf(now) : -1;
+        const upcoming = pl.songs.slice(i + 1).filter((x) => x.status !== "unplayable");
+        const n = upNext && KN.playlist.byId(KN.playlist.find(upNext.plId), upNext.id);
+        return {
+            now: now ? { id: now.id, title: now.title || "", channel: now.channel || "", by: now.by || "" } : null,
+            playing: st === KN.player.STATE.PLAYING || st === KN.player.STATE.BUFFERING,
+            upNextSoon: n ? KN.playlist.songLabel(n) : null,
+            idle: $("kn-empty").hidden ? null : $("kn-empty").querySelector(".kn-overlay-big").textContent,
+            queue: upcoming.slice(0, 25).map((x) => ({ id: x.id, title: x.title || "", by: x.by || "" })),
+            queueMore: Math.max(0, upcoming.length - 25),
+            playlist: pl.name,
+            shuffle: !!S.shuffle,
+            guestControls: !!S.roomGuestControls,
+        };
+    }
+
+    function publishRoom() {
+        if (IS_REMOTE || !KN.room.status.open) return;
+        KN.room.publish(roomSnapshot());
+    }
+
+    function onRoomRequest(r) {
+        const who = r.name || "A guest";
+        if (r.action === "add") {
+            const pl = roomList();
+            if (pl.songs.some((x) => x.id === r.id)) return KN.room.reply(r.guest, "That song is already in the list.", false);
+            KN.playlist.addSongs(pl, [r.id], { [r.id]: { title: r.title, channel: r.channel, by: r.name } });
+            const now = playingSong();
+            const from = now && playingList() === pl ? pl.songs.indexOf(now) + 1 : 0;
+            const ahead = pl.songs.slice(from, -1).filter((x) => x.status !== "unplayable").length;
+            const name = r.title ? "\"" + r.title + "\"" : "your song";
+            KN.room.reply(r.guest, "Added " + name + ". " + (ahead === 0 ? "It's next!" : ahead === 1 ? "1 song before it." : ahead + " songs before it."));
+            toast(who + " added " + (r.title ? "\"" + r.title + "\"" : "a song") + ".");
+            return;
+        }
+        if (!S.roomGuestControls) return KN.room.reply(r.guest, "Only the host can pause or skip songs.", false);
+        if (r.action === "toggle") { togglePlay(); KN.room.reply(r.guest, "Done."); }
+        else if (r.action === "next") { nextPressed(); KN.room.reply(r.guest, "Skipped to the next song."); toast(who + " skipped to the next song."); }
+    }
+
+    function renderRoom() {
+        const st = KN.room.status;
+        $("kn-room-toggle").checked = st.open;
+        $("kn-room-controls").checked = !!S.roomGuestControls;
+        $("kn-room-show").disabled = !st.connected;
+        $("kn-room-newcode").disabled = !st.open;
+        const btn = $("kn-room-btn");
+        btn.hidden = !st.open;
+        btn.textContent = "Room " + (S.roomCode || "") + (st.connected ? (st.guests ? " · " + st.guests + (st.guests === 1 ? " guest" : " guests") : "") : " · not connected");
+        const el = $("kn-room-status");
+        if (!st.open) msg(el, "");
+        else if (st.error) msg(el, st.error, true);
+        else if (!st.connected) msg(el, "Connecting to the helper…");
+        else msg(el, "The room is open. Code " + S.roomCode + ". " + (st.guests ? st.guests + " joined: " + st.names.join(", ") + "." : "Nobody has joined yet."));
+
+        // On the video screen between songs: how to join.
+        const join = $("kn-empty-join");
+        const url = st.connected ? KN.room.joinUrl(S.roomAddress) : "";
+        if (url) {
+            join.innerHTML = KN.room.qrSvg(url) + "<div>Add songs from your phone<br>Scan, or open <span class=\"kn-mono\"></span><br>Room code <b></b></div>";
+            join.querySelector(".kn-mono").textContent = url.replace(/\?code=.*/, "");
+            join.querySelector("b").textContent = S.roomCode;
+            join.hidden = false;
+        } else {
+            join.hidden = true;
+        }
+        if (!$("kn-join").hidden) renderJoinDialog();
+    }
+
+    function renderJoinDialog() {
+        const st = KN.room.status;
+        const sel = $("kn-join-addr");
+        sel.textContent = "";
+        st.wifi.forEach((a, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = a; sel.appendChild(o); });
+        sel.hidden = st.wifi.length < 2;
+        if (!st.wifi[S.roomAddress]) S.roomAddress = 0;
+        sel.value = String(S.roomAddress);
+        const url = KN.room.joinUrl(S.roomAddress);
+        $("kn-join-qr").innerHTML = url ? KN.room.qrSvg(url) : "";
+        $("kn-join-url").textContent = url ? url.replace(/\?code=.*/, "") : "This computer has no Wi-Fi address. Connect it to Wi-Fi or a hotspot.";
+        $("kn-join-code").textContent = S.roomCode || "";
+        $("kn-join-guests").textContent = st.guests ? "In the room: " + st.names.join(", ") : "Nobody has joined yet.";
+    }
+
+    function openRoom(newCode) {
+        S.roomOpen = true;
+        save();
+        KN.room.start(S, { save, onRequest: onRoomRequest, onStatus: renderRoom }, newCode);
+        publishRoom();
+    }
+
+    function wireRoom() {
+        if (IS_REMOTE) {
+            $("kn-room-toggle").closest(".kn-set").hidden = true;
+            return;
+        }
+        $("kn-room-toggle").addEventListener("change", (e) => {
+            if (e.target.checked) openRoom(false);
+            else { S.roomOpen = false; save(); KN.room.stop(); }
+        });
+        $("kn-room-controls").addEventListener("change", (e) => { S.roomGuestControls = e.target.checked; save(); publishRoom(); });
+        $("kn-room-newcode").addEventListener("click", () => openRoom(true));
+        const showJoin = () => { closeSettings(); $("kn-overlay").hidden = false; $("kn-join").hidden = false; KN.room.loadWifi(); renderJoinDialog(); };
+        $("kn-room-show").addEventListener("click", showJoin);
+        $("kn-room-btn").addEventListener("click", showJoin);
+        $("kn-join-close").addEventListener("click", () => { $("kn-join").hidden = true; $("kn-overlay").hidden = true; });
+        $("kn-overlay").addEventListener("click", () => { $("kn-join").hidden = true; });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("kn-join").hidden) { $("kn-join").hidden = true; $("kn-overlay").hidden = true; } });
+        $("kn-join-addr").addEventListener("change", (e) => { S.roomAddress = Number(e.target.value) || 0; save(); renderJoinDialog(); renderRoom(); });
+        renderRoom();
+        if (S.roomOpen) openRoom(false);
+    }
+
     /* ---- Start ---- */
     function start() {
         window.name = "karoknow"; // so the bookmarklet reuses this tab
@@ -801,6 +928,7 @@
 
         wireInstall();
         wireWindows();
+        wireRoom();
         if (IS_REMOTE) return; // the video window plays; this one only shows the list
         KN.player.init("kn-player").catch((e) => showEmpty("YouTube isn't reachable", e.message));
     }

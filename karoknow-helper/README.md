@@ -33,6 +33,15 @@ It prints the addresses it's using. Press Ctrl+C to stop it.
 - **KarokNow on the same computer** (opened from GitHub Pages): open Settings, choose "With the KarokNow helper on my computer" and press Check. The address is `http://localhost:8787`.
 - **KarokNow on a tablet or TV:** with the helper running, open the "On your Wi-Fi" address it printed (like `http://192.168.1.20:8787`) on the tablet. That opens KarokNow from your computer, and the search box finds the helper by itself. (Copied-link checking doesn't work at this kind of address; pasting does.)
 
+## Room: friends add songs from their phones
+
+While the helper runs, KarokNow can open a room (Settings → **Open a room**). Friends on the same Wi-Fi scan the QR code on the TV, or open the "Guests join at" address the helper printed, and type the room code. They can then search and add songs, and see what's playing and who's next.
+
+- **Using your phone's hotspot:** connect the computer and your friends' phones to the hotspot. Start (or restart) the helper after the computer joins the hotspot, so it shows the right address.
+- **If phones can't open the address:** some Wi-Fi networks (often in hotels, offices and cafés) don't let devices see each other. A phone hotspot or your home Wi-Fi usually works. Your computer's firewall may also ask whether to allow Node to accept connections: allow it on private networks.
+- Guests can add a song every 1.5 seconds and search once every 10 seconds each.
+- Only the screen that opened the room can run it; guests can't take it over.
+
 ## Changing the numbers
 
 All the limits are in one place at the top of `server.mjs` (`LIMITS`). You can also change:

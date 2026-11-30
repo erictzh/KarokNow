@@ -22,6 +22,17 @@ Click a song to play it. Drag the ⋮⋮ handle to move a song, and press ✕ to
 
 Videos whose owner doesn't allow playing on other sites are skipped and marked ⚠.
 
+## Room: friends add songs from their phones
+
+With the KarokNow helper running on your computer (see `karoknow-helper/README.md`):
+
+1. In Settings, switch on **Open a room**. KarokNow makes a 4-digit room code.
+2. Between songs, the video screen shows a QR code and the code. Press **Room** at the top to show them big at any time.
+3. Friends connect to the same Wi-Fi (or your phone's hotspot), scan the QR code, type their name and the code, and add songs by searching or pasting a link.
+4. Their songs go to the end of the playlist that's playing, with their name on them, so everyone can see whose turn is next.
+
+Switch on **Let guests also pause and skip songs** if you want them to be able to. **Make a new code** sends everyone out (for example, when the party's over).
+
 ## Good to know
 
 - KarokNow has to be opened from a web address (like GitHub Pages), not as a file on your computer, or YouTube won't play the videos.

@@ -1,0 +1,138 @@
+/* room.js: the video window's side of the room. With the KarokNow helper running on this
+   computer, guests on the same Wi-Fi open the guest page on their phones, type the room
+   code, and add songs. This keeps a live connection to the helper, publishes what is
+   playing and what's next, and hands guests' requests to app.js. */
+(function () {
+    "use strict";
+    const KN = (window.KN = window.KN || {});
+
+    let es = null;
+    let settings = null;
+    let handlers = {};
+    let lastState = null;
+    let pubTimer = null;
+    const status = { open: false, connected: false, guests: 0, names: [], error: "", wifi: [] };
+
+    function base() { return KN.search.helperAddress(settings); }
+    function changed() { if (handlers.onStatus) handlers.onStatus(status); }
+
+    function randomDigits(n) {
+        let s = "";
+        const a = new Uint32Array(n);
+        (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => { a[i] = Math.random() * 1e9; });
+        for (const x of a) s += String(x % 10);
+        return s;
+    }
+    function randomKey() {
+        return randomDigits(12) + Date.now().toString(36);
+    }
+
+    function ensureCode(newCode) {
+        if (newCode || !/^\d{4}$/.test(settings.roomCode || "")) settings.roomCode = randomDigits(4);
+        if (!settings.roomKey || settings.roomKey.length < 8) settings.roomKey = randomKey();
+        handlers.save();
+    }
+
+    async function loadWifi() {
+        try {
+            const r = await fetch(base() + "/health");
+            const d = await r.json();
+            status.wifi = Array.isArray(d.wifi) ? d.wifi : [];
+        } catch (e) {
+            status.wifi = [];
+        }
+        changed();
+    }
+
+    function start(s, h, newCode) {
+        stop();
+        settings = s;
+        handlers = h;
+        ensureCode(newCode);
+        status.open = true;
+        status.error = "";
+        const url = base() + "/room/events?role=host&code=" + encodeURIComponent(settings.roomCode) + "&key=" + encodeURIComponent(settings.roomKey);
+        try { es = new EventSource(url); } catch (e) { status.error = "Couldn't reach the KarokNow helper at " + base() + "."; changed(); return; }
+        es.onopen = () => {
+            status.connected = true;
+            status.error = "";
+            changed();
+            loadWifi();
+            if (lastState) send("/room/state", { state: lastState });
+        };
+        es.onerror = () => {
+            if (!es) return;
+            status.connected = false;
+            if (!status.error) status.error = "Can't reach the KarokNow helper at " + base() + ". Is it running on this computer? Trying again…";
+            changed();
+        };
+        es.addEventListener("guests", (e) => {
+            const d = JSON.parse(e.data);
+            status.guests = d.count;
+            status.names = d.names || [];
+            changed();
+        });
+        es.addEventListener("request", (e) => { if (handlers.onRequest) handlers.onRequest(JSON.parse(e.data)); });
+        es.addEventListener("denied", (e) => {
+            status.error = JSON.parse(e.data).error;
+            closeOnly();
+            changed();
+        });
+        es.addEventListener("replaced", () => {
+            status.error = "The room moved to another KarokNow window.";
+            closeOnly();
+            changed();
+        });
+        changed();
+    }
+
+    function closeOnly() {
+        if (es) { es.close(); es = null; }
+        status.connected = false;
+    }
+
+    function stop() {
+        closeOnly();
+        status.open = false;
+        status.guests = 0;
+        status.names = [];
+        changed();
+    }
+
+    function send(path, body) {
+        if (!status.connected) return Promise.resolve();
+        return fetch(base() + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: settings.roomCode, key: settings.roomKey, ...body }),
+        }).catch(() => {});
+    }
+
+    /* Called often; sends at most every quarter second, and only when something changed. */
+    function publish(state) {
+        const same = lastState && JSON.stringify(lastState) === JSON.stringify(state);
+        lastState = state;
+        if (same || !status.connected) return;
+        clearTimeout(pubTimer);
+        pubTimer = setTimeout(() => send("/room/state", { state: lastState }), 250);
+    }
+
+    function reply(guest, text, ok) { send("/room/reply", { guest, text, ok: ok !== false }); }
+
+    /* The address guests open, for the first (or chosen) Wi-Fi address. */
+    function joinUrl(i) {
+        const a = status.wifi[i || 0];
+        return a ? a + "/join?code=" + settings.roomCode : "";
+    }
+
+    /* A QR code as an SVG string (the vendored qrcode-generator). */
+    function qrSvg(text) {
+        if (!text || typeof qrcode !== "function") return "";
+        const q = qrcode(0, "M");
+        q.addData(text);
+        q.make();
+        return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    }
+
+    KN.room = { start, stop, publish, reply, joinUrl, qrSvg, status, loadWifi };
+})();

@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { createRoom } from "./room.mjs";
 
 /* All the numbers in one place, so they're easy to tune. */
 export const LIMITS = {
@@ -196,13 +197,13 @@ function serveFile(root, req, res) {
 }
 
 /* ---- The server ---- */
-export function createHelper({ searchImpl = youtubeSearch, limiter = createLimiter(), root } = {}) {
+export function createHelper({ searchImpl = youtubeSearch, limiter = createLimiter(), root, room = createRoom() } = {}) {
     const appRoot = root || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-    return http.createServer(async (req, res) => {
+    const server = http.createServer(async (req, res) => {
         const origin = req.headers.origin;
         const host = req.headers.host || "";
         const url = new URL(req.url, "http://" + (host || "localhost"));
-        const api = url.pathname === "/search" || url.pathname === "/health";
+        const api = url.pathname === "/search" || url.pathname === "/health" || url.pathname.startsWith("/room/");
 
         if (api) {
             if (!originAllowed(origin, host)) {
@@ -215,7 +216,7 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
                 res.setHeader("Access-Control-Allow-Private-Network", "true");
             }
             if (req.method === "OPTIONS") {
-                res.writeHead(204, { "Access-Control-Allow-Methods": "GET", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" });
+                res.writeHead(204, { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" });
                 return res.end();
             }
             res.setHeader("Content-Type", "application/json");
@@ -223,8 +224,11 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
         }
 
         if (url.pathname === "/health") {
-            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 } }));
+            const port = server.address() && server.address().port;
+            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 }, port, wifi: lanAddresses().map((ip) => "http://" + ip + ":" + port) }));
         }
+
+        if (await room.handle(req, res, url)) return;
 
         if (url.pathname === "/search") {
             const q = (url.searchParams.get("q") || "").trim().slice(0, LIMITS.maxQueryLength);
@@ -243,14 +247,19 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
         if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405); return res.end(); }
         serveFile(appRoot, req, res);
     });
+    server.on("close", () => room.close());
+    return server;
 }
 
-function lanAddresses() {
+/* This computer's addresses on the local network, most likely first
+   (home Wi-Fi 192.168.x.x, phone hotspots 172.20.10.x / 192.168.43.x, then 10.x). */
+export function lanAddresses() {
     const out = [];
     for (const list of Object.values(os.networkInterfaces())) {
         for (const a of list || []) if (a.family === "IPv4" && !a.internal) out.push(a.address);
     }
-    return out;
+    const rank = (ip) => (ip.startsWith("192.168.") ? 0 : ip.startsWith("172.20.10.") ? 1 : ip.startsWith("10.") ? 2 : 3);
+    return out.sort((a, b) => rank(a) - rank(b));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -258,6 +267,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         console.log("KarokNow helper is running.");
         console.log("  On this computer:   http://localhost:" + PORT + "/");
         for (const ip of lanAddresses()) console.log("  On your Wi-Fi:      http://" + ip + ":" + PORT + "/");
+        for (const ip of lanAddresses().slice(0, 1)) console.log("  Guests join at:     http://" + ip + ":" + PORT + "/join");
         console.log("Press Ctrl+C to stop it.");
     });
 }

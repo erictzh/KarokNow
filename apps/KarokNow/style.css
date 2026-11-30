@@ -175,6 +175,7 @@ body.kn-resizing iframe { pointer-events: none; }
     z-index: 3;
 }
 .kn-overlay[hidden] { display: none; }
+.kn-overlay-big:empty, .kn-overlay-small:empty { display: none; }
 .kn-overlay-big { font-size: clamp(18px, 4.5cqw, 48px); font-weight: 700; line-height: 1.2; }
 .kn-overlay-small { font-size: clamp(12px, 2cqw, 20px); color: var(--ui-fg-muted); }
 .kn-upnext .kn-overlay-small { color: var(--ui-accent); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; }
@@ -443,3 +444,31 @@ body.kn-remote .kn-list-col { min-width: 0; border-left: 0; }
 @media (max-width: 520px) {
     #kn-popout { display: none; }
 }
+
+/* ---- Room ---- */
+.kn-song-by { color: var(--ui-accent); font-weight: 600; }
+.kn-empty-join {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: #0008;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    text-align: left;
+    font-size: clamp(12px, 1.8cqw, 20px);
+}
+.kn-empty-join[hidden] { display: none; }
+.kn-empty-join svg { width: clamp(80px, 14cqw, 180px); height: auto; background: #fff; border-radius: 6px; flex: 0 0 auto; }
+.kn-empty-join b { color: var(--ui-accent); font-size: 1.4em; letter-spacing: 0.08em; }
+.kn-join { width: min(720px, calc(100vw - 32px)); }
+.kn-join-body { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; padding: 20px; }
+.kn-join-qr { flex: 0 0 auto; width: min(260px, 70vw); }
+.kn-join-qr svg { width: 100%; height: auto; display: block; background: #fff; border-radius: 8px; }
+.kn-join-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kn-join-url { font-family: var(--ui-mono); font-size: 18px; overflow-wrap: anywhere; color: var(--ui-fg); }
+.kn-join-code { font-size: 56px; font-weight: 700; letter-spacing: 0.15em; color: var(--ui-accent); line-height: 1; }
+#kn-room-btn { border-color: var(--ui-accent); color: var(--ui-fg); }
+body.kn-remote #kn-room-btn { display: none; }
+.kn-mono { font-family: var(--ui-mono); color: var(--ui-fg); }

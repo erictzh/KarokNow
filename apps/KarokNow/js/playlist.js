@@ -58,7 +58,9 @@
         for (const id of ids) {
             if (pl.songs.some((s) => s.id === id)) { res.dupes.push(id); continue; }
             const info = (known && known[id]) || {};
-            pl.songs.push({ id, title: info.title || "", channel: info.channel || "", status: info.title ? "ok" : "unknown" });
+            const song = { id, title: info.title || "", channel: info.channel || "", status: info.title ? "ok" : "unknown" };
+            if (info.by) song.by = info.by;
+            pl.songs.push(song);
             res.added.push(id);
         }
         if (res.added.length) {
@@ -261,6 +263,12 @@
             const c = document.createElement("div");
             c.className = "kn-song-channel";
             c.textContent = s.status === "unplayable" ? "Can't be played here" : s.channel || (s.title ? "" : "The name shows once it plays");
+            if (s.by) {
+                const by = document.createElement("span");
+                by.className = "kn-song-by";
+                by.textContent = s.by;
+                c.prepend(by, s.channel || s.title ? " · " : "");
+            }
             text.append(t, c);
             li.appendChild(text);
 

@@ -1,0 +1,101 @@
+/* The guest page (phones). Colours and buttons come from ../../shared/styles/. */
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-family: var(--ui-font);
+    font-size: 15px;
+}
+.g-top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 52px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ui-border);
+    background: color-mix(in srgb, var(--ui-bg-alt) 95%, black);
+}
+.kn-wordmark { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.kn-w-karok { color: var(--ui-fg); }
+.kn-w-now { color: var(--ui-accent); }
+.g-main { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+#g-room { display: flex; flex-direction: column; gap: 12px; }
+#g-room[hidden], [hidden] { display: none !important; }
+.g-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--ui-bg-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 14px 16px;
+}
+.g-h1 { font-size: 20px; margin: 0 0 4px; }
+.g-h2 { font-size: 14px; font-weight: 600; }
+.g-label { font-size: 12px; color: var(--ui-fg-muted); }
+.g-help { font-size: 12px; color: var(--ui-fg-muted); line-height: 1.45; font-weight: 400; }
+.g-msg { font-size: 14px; line-height: 1.45; }
+.g-msg:empty { display: none; }
+.g-msg.is-warn { color: #e0a040; }
+.g-msg.is-ok { color: #8fe28f; }
+input[type="text"] {
+    background: #0c0c0cab;
+    color: var(--ui-fg);
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 16px; /* no zoom on iPhone */
+    min-width: 0;
+    width: 100%;
+}
+input[type="text"]:focus { outline: 2px solid var(--ui-accent-text); outline-offset: 1px; }
+button { min-height: 44px; font-size: 14px; }
+button.btn-solid { font-size: 14px; }
+.g-big { min-height: 48px; font-size: 16px; }
+.g-row { display: flex; gap: 8px; align-items: center; }
+.g-row input { flex: 1 1 auto; }
+.g-row button { flex: 0 0 auto; }
+.g-or { font-size: 12px; color: var(--ui-fg-muted); text-align: center; }
+.g-banner {
+    padding: 10px 14px;
+    border: 1px solid #e0a040;
+    border-radius: var(--ui-radius);
+    background: #3a2a10;
+    color: #f3d6a0;
+    font-size: 14px;
+}
+.g-now-row { display: flex; gap: 12px; align-items: center; }
+.g-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; background: #000; }
+.g-now-text { min-width: 0; }
+.g-now-title { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.g-by { font-size: 13px; color: var(--ui-accent); font-weight: 600; }
+.g-by:empty { display: none; }
+.g-results { display: flex; flex-direction: column; gap: 6px; }
+.g-results:empty { display: none; }
+.g-result {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    padding: 6px;
+    min-height: 60px;
+}
+.g-result img { width: 80px; height: 45px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; background: #000; }
+.g-result-text { min-width: 0; flex: 1 1 auto; }
+.g-result-title { font-size: 14px; color: var(--ui-fg); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.g-result-sub { font-size: 12px; color: var(--ui-fg-muted); }
+.g-result-add { color: var(--ui-accent); font-weight: 600; flex: 0 0 auto; padding: 0 4px; }
+.g-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.g-queue li { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 8px; border: 1px solid transparent; }
+.g-queue li.is-mine { border-color: var(--ui-accent); }
+.g-queue .g-num { width: 22px; text-align: right; color: var(--ui-fg-muted); font-size: 13px; flex: 0 0 auto; }
+.g-queue img { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; background: #000; }
+.g-queue .g-q-text { min-width: 0; }
+.g-queue .g-q-title { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-empty { color: var(--ui-fg-muted); font-size: 13px; }

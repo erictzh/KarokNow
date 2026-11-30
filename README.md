@@ -24,6 +24,9 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
 | `apps/KarokNow/js/layout.js` | The two columns and the divider between them |
 | `apps/KarokNow/js/storage.js` | Saving in the browser, export and import |
 | `apps/KarokNow/js/app.js` | Connects the parts |
+| `apps/KarokNow/js/room.js` | The video screen's side of the room |
+| `apps/KarokNow/guest.html`, `guest.css`, `js/guest.js` | The page guests open on their phones |
+| `apps/KarokNow/vendor/qrcode.js` | QR codes (MIT; see THIRD-PARTY-NOTICES.md) |
 | `apps/KarokNow/app-logo.png`, `app-desc.txt`, `readme.md` | For the ZineNow dashboard card |
 | `apps/KarokNow/manifest.webmanifest`, `sw.js`, `icons/` | Let it be installed as an app and appear in the Android Share menu |
 | `shared/styles/` | Copies of ZineNow's shared styles (colours, buttons, top bar, switches, scrollbars) |
@@ -41,8 +44,8 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
    },
    ```
 
-## Not built yet
+## Room for guests
 
-The phone remote (guests adding songs from their phones), which the brief lists as a "possibly" for later.
+With the helper running, friends on the same Wi-Fi (or a phone hotspot) join from their phones with a QR code and a room code, and add songs. `apps/KarokNow/guest.html` is their page; `karoknow-helper/room.mjs` passes the messages. Details are in `karoknow-helper/README.md`.
 
 If you add KarokNow to ZineNow, leave `karoknow-helper/` out: it isn't allowed by YouTube's rules, so it should stay personal.

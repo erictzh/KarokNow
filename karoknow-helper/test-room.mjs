@@ -1,0 +1,106 @@
+// Checks the room: host and guests connect, songs go from guests to the host, the host's news reaches guests.
+import assert from "node:assert/strict";
+import { createHelper } from "./server.mjs";
+
+const server = createHelper({ searchImpl: async () => [] }).listen(0);
+await new Promise((r) => server.once("listening", r));
+const base = "http://127.0.0.1:" + server.address().port;
+
+/* A tiny live-connection reader: collects { event, data } as they come. */
+function listen(path) {
+    const events = [];
+    const ctrl = new AbortController();
+    const ready = fetch(base + path, { signal: ctrl.signal }).then(async (r) => {
+        const reader = r.body.getReader();
+        let buf = "";
+        (async () => {
+            try {
+                for (;;) {
+                    const { value, done } = await reader.read();
+                    if (done) { events.push({ event: "closed" }); break; }
+                    buf += new TextDecoder().decode(value);
+                    let i;
+                    while ((i = buf.indexOf("\n\n")) >= 0) {
+                        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+                        const ev = /event: (.*)/.exec(block), data = /data: (.*)/.exec(block);
+                        if (ev) events.push({ event: ev[1], data: data ? JSON.parse(data[1]) : null });
+                    }
+                }
+            } catch (e) { /* aborted */ }
+        })();
+    });
+    return { events, ready, stop: () => ctrl.abort(), last: (name) => [...events].reverse().find((e) => e.event === name) };
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const post = (p, body) => fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+// Guest before any room
+let g0 = listen("/room/events?role=guest&code=1234&guest=g0&name=Early");
+await g0.ready; await wait(100);
+assert.equal(g0.events[0].event, "denied");
+
+// Host opens room 1234
+const host = listen("/room/events?role=host&code=1234&key=secretkey1");
+await host.ready; await wait(100);
+assert.deepEqual(host.last("guests").data, { count: 0, names: [] });
+
+// Wrong code, then right code
+const bad = listen("/room/events?role=guest&code=9999&guest=gx&name=X");
+await bad.ready; await wait(100);
+assert.equal(bad.events[0].event, "denied");
+const amy = listen("/room/events?role=guest&code=1234&guest=amy1&name=Amy");
+await amy.ready; await wait(100);
+assert.equal(amy.last("state").data.hostOnline, true);
+assert.deepEqual(host.last("guests").data, { count: 1, names: ["Amy"] });
+
+// Host publishes, guest sees it
+assert.equal((await post("/room/state", { code: "1234", key: "wrongkey99", state: {} })).status, 403, "only the host may publish");
+await post("/room/state", { code: "1234", key: "secretkey1", state: { now: { id: "aaaaaaaaaaa", title: "Song A" }, upNext: [] } });
+await wait(100);
+assert.equal(amy.last("state").data.now.title, "Song A");
+
+// Guest adds a song; host gets it; host replies
+let r = await post("/room/request", { code: "1234", guest: "amy1", action: "add", id: "bbbbbbbbbbb", title: "Song B" });
+assert.equal(r.status, 200);
+await wait(100);
+assert.deepEqual(host.last("request").data, { guest: "amy1", name: "Amy", action: "add", id: "bbbbbbbbbbb", title: "Song B", channel: "" });
+r = await post("/room/request", { code: "1234", guest: "amy1", action: "add", id: "ccccccccccc" });
+assert.equal(r.status, 429, "too fast");
+await post("/room/reply", { code: "1234", key: "secretkey1", guest: "amy1", text: "Added!" });
+await wait(100);
+assert.equal(amy.last("reply").data.text, "Added!");
+await wait(1500);
+assert.equal((await post("/room/request", { code: "1234", guest: "amy1", action: "add", id: "not-an-id" })).status, 400);
+assert.equal((await post("/room/request", { code: "1234", guest: "stranger", action: "add", id: "ccccccccccc" })).status, 403, "must be connected");
+
+// Someone else can't take over the screen
+const thief = listen("/room/events?role=host&code=1234&key=otherkey99");
+await thief.ready; await wait(100);
+assert.equal(thief.events[0].event, "denied");
+
+// Host goes away: guests told; requests refused with a clear message
+host.stop(); await wait(200);
+assert.equal(amy.last("state").data.hostOnline, false);
+await wait(1500);
+r = await post("/room/request", { code: "1234", guest: "amy1", action: "next" });
+assert.equal(r.status, 409);
+// Host comes back with the same key; guest still in
+const host2 = listen("/room/events?role=host&code=1234&key=secretkey1");
+await host2.ready; await wait(150);
+assert.equal(amy.last("state").data.hostOnline, true);
+assert.equal(host2.last("guests").data.count, 1);
+
+// Guest leaves
+amy.stop(); await wait(200);
+assert.equal(host2.last("guests").data.count, 0);
+
+// /join goes to the guest page; /health lists Wi-Fi addresses
+const j = await fetch(base + "/join?code=1234", { redirect: "manual" });
+assert.equal(j.headers.get("location"), "/apps/KarokNow/guest.html?code=1234");
+const h = await (await fetch(base + "/health")).json();
+assert.ok(Array.isArray(h.wifi));
+
+host2.stop(); g0.stop(); bad.stop(); thief.stop();
+server.close();
+server.closeAllConnections && server.closeAllConnections();
+console.log("All room checks passed.");

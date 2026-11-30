@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171312">
+<title>KarokNow room</title>
+<link rel="icon" type="image/png" href="app-logo.png">
+<link rel="stylesheet" href="../../shared/styles/tokens.css">
+<link rel="stylesheet" href="../../shared/styles/buttons.css">
+<link rel="stylesheet" href="../../shared/styles/scrollbars.css">
+<link rel="stylesheet" href="guest.css">
+</head>
+<body>
+
+<header class="g-top">
+  <div class="kn-wordmark"><span class="kn-w-karok">Karok</span><span class="kn-w-now">Now</span></div>
+  <button type="button" id="g-leave" hidden>Leave</button>
+</header>
+
+<main class="g-main">
+
+  <!-- Joining -->
+  <section id="g-join" class="g-card">
+    <h1 class="g-h1">Join the karaoke room</h1>
+    <label class="g-label" for="g-name">Your name</label>
+    <input type="text" id="g-name" maxlength="30" autocomplete="nickname" placeholder="So everyone knows whose turn it is">
+    <label class="g-label" for="g-code">Room code (on the TV)</label>
+    <input type="text" id="g-code" maxlength="8" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1234">
+    <button type="button" id="g-join-btn" class="btn-solid g-big">Join</button>
+    <div id="g-join-msg" class="g-msg"></div>
+  </section>
+
+  <!-- In the room -->
+  <section id="g-room" hidden>
+    <div id="g-banner" class="g-banner" hidden></div>
+
+    <div class="g-card g-now">
+      <div class="g-label">Now playing</div>
+      <div class="g-now-row">
+        <img id="g-now-thumb" class="g-thumb" alt="" hidden>
+        <div class="g-now-text">
+          <div id="g-now-title" class="g-now-title">Nothing yet</div>
+          <div id="g-now-by" class="g-by"></div>
+        </div>
+      </div>
+      <div id="g-controls" class="g-row" hidden>
+        <button type="button" id="g-toggle">Pause / play</button>
+        <button type="button" id="g-next">Skip to next song</button>
+      </div>
+    </div>
+
+    <div class="g-card">
+      <div class="g-h2">Add a song</div>
+      <div class="g-row">
+        <input type="text" id="g-search" placeholder="Song or singer" autocomplete="off" enterkeyhint="search" aria-label="Song or singer">
+        <button type="button" id="g-search-btn" class="btn-solid">Search</button>
+      </div>
+      <div id="g-results" class="g-results"></div>
+      <div class="g-or">or paste a YouTube link</div>
+      <div class="g-row">
+        <input type="text" id="g-link" placeholder="https://youtu.be/…" autocomplete="off" aria-label="YouTube link">
+        <button type="button" id="g-link-btn">Add</button>
+      </div>
+      <div class="g-help">In the YouTube app: find a karaoke version, tap Share, then Copy link, and paste it here.</div>
+      <div id="g-msg" class="g-msg" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="g-card">
+      <div class="g-h2">Coming up <span id="g-queue-info" class="g-help"></span></div>
+      <ol id="g-queue" class="g-queue"></ol>
+    </div>
+  </section>
+</main>
+
+<script src="js/sources.js"></script>
+<script src="js/guest.js"></script>
+</body>
+</html>

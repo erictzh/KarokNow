@@ -17,6 +17,11 @@
         repeat: "off",        // "off" | "one" | "all"
         source: "local",      // which tab is showing
         currentPlaylistId: null,
+        roomOpen: false,
+        roomCode: "",
+        roomKey: "",
+        roomGuestControls: false,
+        roomAddress: 0,       // which of the computer's Wi-Fi addresses the QR code uses
     };
 
     function defaultState() {
@@ -33,6 +38,7 @@
             title: typeof s.title === "string" ? s.title : "",
             channel: typeof s.channel === "string" ? s.channel : "",
             status: ["ok", "unknown", "unplayable"].includes(s.status) ? s.status : "unknown",
+            ...(typeof s.by === "string" && s.by.trim() ? { by: s.by.trim().slice(0, 30) } : {}),
         };
     }
 
