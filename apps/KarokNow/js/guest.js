@@ -182,10 +182,28 @@
         const tick = () => {
             const left = Math.ceil((searchReadyAt - Date.now()) / 1000);
             if (left > 0) { b.disabled = true; b.textContent = left > 90 ? "Wait " + Math.ceil(left / 60) + "m" : "Wait " + left + "s"; }
-            else { b.disabled = false; b.textContent = "Search"; clearInterval(searchTimer); }
+            else { b.disabled = false; b.textContent = "Search"; clearInterval(searchTimer); suggestManual(false); }
         };
         tick();
         searchTimer = setInterval(tick, 1000);
+    }
+
+    /* Manual search: open YouTube itself (always works, even while the helper's search rests). */
+    function manualSearch() {
+        const text = $("g-search").value.trim();
+        if (!text) {
+            msg($("g-msg"), "Type a song or singer in the search box first.", "warn");
+            $("g-search").focus();
+            return;
+        }
+        const q = /karaoke/i.test(text) ? text : text + " karaoke";
+        window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank", "noopener");
+        msg($("g-msg"), "Copy the link of the video you want, then paste it below and press Add.");
+    }
+
+    /* While search waits a long time (the helper is resting), point to Manual search. */
+    function suggestManual(on) {
+        $("g-manual").classList.toggle("is-suggested", on);
     }
 
     async function search() {
@@ -204,12 +222,16 @@
             data = { error: "Couldn't reach the room. Are you still on the same Wi-Fi?" };
         }
         if (r && r.ok) {
+            suggestManual(false);
             if (!data.cached) searchReadyAt = Date.now() + SEARCH_COOLDOWN_MS;
             showResults(data.results || []);
             if (!(data.results || []).length) msg($("g-msg"), "Nothing found. Try other words, or paste a link.", "warn");
         } else {
             if (data.retryAfter) searchReadyAt = Date.now() + data.retryAfter * 1000;
-            msg($("g-msg"), data.error || "Search didn't work. Paste a YouTube link instead.", "warn");
+            const resting = !data.retryAfter || data.retryAfter > 60;
+            const err = (data.error || "Search didn't work.").replace(/ Use Search on YouTube (for now|until tomorrow)\./, "");
+            msg($("g-msg"), err + (resting ? " Use Manual search meanwhile." : ""), "warn");
+            if (resting) suggestManual(true);
         }
         searchCountdown();
     }
@@ -253,6 +275,7 @@
     $("g-search-btn").addEventListener("click", search);
     $("g-search").addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
     $("g-link-btn").addEventListener("click", addLink);
+    $("g-yt").addEventListener("click", manualSearch);
     $("g-link").addEventListener("keydown", (e) => { if (e.key === "Enter") addLink(); });
     $("g-toggle").addEventListener("click", () => request({ action: "toggle" }));
     $("g-next").addEventListener("click", () => request({ action: "next" }));

@@ -145,6 +145,7 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
 2. Scan the QR code on the TV with your phone's camera and open the link (or type the address shown under the code into your browser).
 3. Type your name and the room code, then press **Join**.
 4. **Search** for a song, or paste a YouTube link, and press **Add**. Your phone says how many songs are before yours.
+   - If search is resting or not working, use **Manual search**: it opens YouTube with your words. Copy the link of the video you want, come back and paste it.
 5. **Coming up** shows the queue; your songs are outlined.
 
 ### Party setups

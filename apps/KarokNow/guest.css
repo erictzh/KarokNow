@@ -101,3 +101,16 @@ button.btn-solid { font-size: 14px; }
 .g-empty { color: var(--ui-fg-muted); font-size: 13px; }
 .g-foot { text-align: center; font-size: 11px; color: var(--ui-fg-muted); padding: 0 16px 24px; }
 .g-foot a { color: var(--ui-accent-text); }
+.g-manual {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px dashed var(--ui-border);
+    border-radius: 8px;
+}
+.g-manual.is-suggested { border: 1px solid var(--ui-accent); }
+.g-manual-text { flex: 1 1 auto; min-width: 0; }
+.g-h3 { font-size: 13px; font-weight: 600; }
+.g-manual button { flex: 0 0 auto; }
+button:disabled { opacity: 0.5; cursor: default; }
