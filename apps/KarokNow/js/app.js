@@ -599,8 +599,20 @@
         const el = $("kn-helper-status");
         msg(el, "Looking for the helper…");
         const ok = await KN.search.checkHelper(S);
-        if (ok) msg(el, "Found the helper at " + KN.search.helperAddress(S) + ".");
-        else msg(el, "Couldn't find the helper at " + KN.search.helperAddress(S) + ". Start it on your computer (see the readme), then press Check.", true);
+        const link = $("kn-helper-open");
+        link.hidden = true;
+        if (ok) return msg(el, "Found the helper at " + KN.search.helperAddress(S) + ".");
+        if (location.protocol === "https:") {
+            // On the published site, browsers often block (or ask permission for) a page reaching a program on this device,
+            // so the reliable way is to open KarokNow from the helper itself.
+            const addr = KN.search.helperAddress(S);
+            msg(el, "Couldn't reach the helper from this web page. Browsers often block that, even when the helper is running. Open KarokNow from the helper instead: it finds the helper by itself there. (If the helper isn't running yet, start it first.)", true);
+            link.href = addr + "/apps/KarokNow/";
+            link.textContent = "Open KarokNow from the helper";
+            link.hidden = false;
+        } else {
+            msg(el, "Couldn't find the helper at " + KN.search.helperAddress(S) + ". Start it on your computer (see the readme), then press Check.", true);
+        }
     }
 
     let pendingImport = null;

@@ -225,6 +225,9 @@ To make sure a device has the newest version, open **Settings** and, at the very
 **"This page was opened from a file on your computer…"**
 You opened the downloaded files. You don't need to: the download is only for the helper. Use https://erictzh.github.io/KarokNow/.
 
+**"Couldn't reach the helper from this web page"**
+You're on the github.io site, and browsers often stop a website from reaching a program on the same device (or ask permission first), even when the helper is running. Open KarokNow **from the helper** instead: `http://localhost:8787/apps/KarokNow/` on the device running the helper, or the address the helper printed (for example `http://10.253.85.134:8787`) on other devices. There it finds the helper by itself. Settings has an **Open KarokNow from the helper** button for this.
+
 **"Couldn't find the helper"**
 Make sure the helper's window (or Termux) is open and says it's running. On a computer, the address is `http://localhost:8787`. If the browser asked to reach devices on your network, allow it.
 
