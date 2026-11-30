@@ -77,7 +77,7 @@
     function time() { try { return ready ? yt.getCurrentTime() || 0 : 0; } catch (e) { return 0; } }
     function seek(t) { if (ready) yt.seekTo(Math.max(0, t), true); }
     function mute() { if (ready) yt.mute(); }
-    function unmute() { if (ready) { yt.unMute(); yt.setVolume(100); } }
+    function unmute() { if (ready) { yt.unMute(); try { if (yt.getVolume() < 100) yt.setVolume(100); } catch (e) { /* keep the volume as it is */ } } }
     function isMuted() { try { return ready ? yt.isMuted() : true; } catch (e) { return true; } }
     function currentId() { const d = videoData(); return d ? d.video_id : null; }
     function videoData() {

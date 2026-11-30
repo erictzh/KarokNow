@@ -293,6 +293,7 @@
     let jumps = 0, stalls = 0, offset = 0;
     let lastState = -1;
     let barTimer = null;
+    let started = false;         // the person pressed Start (needed before the browser allows sound)
     let errorFor = null;         // video ID this screen could not play, and why
     let errorCode = 0;
     const ERROR_TEXT = {
@@ -318,7 +319,7 @@
         if (flipped && !playing) setTimeout(() => { if (screenMode) follow(); }, PAUSE_WAIT_MS + 30);
     }
 
-    async function startPlayer() {
+    async function startPlayer(muted) {
         if (playerReady) return;
         KN.player.on("state", (st) => {
             const P = KN.player.STATE;
@@ -338,7 +339,7 @@
             errorCode = code;
             renderScreen();
         });
-        await KN.player.init("g-player", { muted: true });
+        await KN.player.init("g-player", { muted: !!muted });
         playerReady = true;
         follow();
     }
@@ -410,6 +411,7 @@
         if (errorFor && sync && sync.id === errorFor && room && room.hostOnline) note("YouTube error " + errorCode + ": " + (ERROR_TEXT[errorCode] || "YouTube couldn't play this video here.") + " The main screen can still play it.");
         else if (!room) note("Extra screen · connecting to the room…");
         else if (!room.hostOnline) note("Connected to the room · waiting for the main screen");
+        else if (!started) note("Connected · press Start to show the video");
         else if (!playerReady) note("Connected · loading YouTube's player…");
         else if (!sync || !sync.id) note("Connected · waiting for a song");
         else {
@@ -446,14 +448,24 @@
         document.body.classList.add("g-screen-on");
         $("g-screen").hidden = false;
         fitVideo();
-        note("Extra screen · connecting to the room…");
-        startPlayer().catch((e) => {
+        $("g-screen-start").hidden = started;
+        note(started ? "Extra screen · connecting to the room…" : "Extra screen · press Start");
+        renderScreen();
+        wakeBar();
+        if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+    }
+
+    /* The person pressed Start: now the player can be made, with or without sound. */
+    function startScreen(muted) {
+        started = true;
+        $("g-screen-start").hidden = true;
+        note("Extra screen · loading YouTube's player…");
+        startPlayer(muted).catch((e) => {
             $("g-screen-big").textContent = "Couldn't load YouTube's player.";
             note("YouTube's player didn't load: " + ((e && e.message) || "check the internet connection") + ". An old browser may not support it.");
         });
         renderScreen();
         wakeBar();
-        if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
     }
 
     function leaveScreenView() {
@@ -498,9 +510,16 @@
     $("g-next").addEventListener("click", () => request({ action: "next" }));
     $("g-screen-btn").addEventListener("click", () => setScreenMode(true));
     $("g-screen-back").addEventListener("click", () => setScreenMode(false));
+    $("g-start-sound").addEventListener("click", () => startScreen(false));
+    $("g-start-muted").addEventListener("click", () => startScreen(true));
     $("g-unmute").addEventListener("click", () => {
         if (!playerReady) return;
         if (KN.player.isMuted()) KN.player.unmute(); else KN.player.mute();
+        // Changing the sound can make a slow screen load for a moment: don't treat that as being out of step.
+        const now = performance.now();
+        quietUntil = Math.max(quietUntil, now + 5000);
+        softAllowedAt = Math.max(softAllowedAt, now + 5000);
+        awaitingStart = false;
         setTimeout(renderScreen, 100);
     });
     $("g-fullscreen").addEventListener("click", () => {

@@ -165,8 +165,8 @@ One screen plays with sound and runs the room (the **main screen**). Any other d
 
 - **On a TV or a tablet you won't use for adding songs:** open the **extra screen link**. Press **Room** on the main screen to see it; it looks like `http://192.168.43.1:8787/join?code=1234&screen=1`. Bookmark it on the TV. It opens straight into the video, without asking for a name.
 - **On a singer's phone or tablet:** join the room as usual, then tap **Show the video on this device**. **Back to the room** returns to adding songs.
-- Extra screens start **muted**, so you don't hear an echo. Tap **Unmute** on the one that should have sound (usually only one screen should).
-- Tap the video to show the buttons (**Unmute**, **Full screen**, **Back to the room**); they hide again after a few seconds.
+- An extra screen first asks you to press **Start with sound** or **Start without sound**. That press is what lets the browser play sound, so choosing it here works better than switching the sound on later (on a slow screen, changing the sound makes the video stall for a moment). Pick **with sound** on the screen that should be heard (usually only one screen should), and **without sound** on the others to avoid an echo. On a TV or car screen, use the remote or touch screen to press it.
+- Tap the video to show the buttons (**Unmute** or **Mute**, **Full screen**, **Back to the room**); they hide again after a few seconds.
 - The main screen shows how many extra screens are connected, for example "Room 1234 · 3 guests · 1 screen".
 
 Good to know: screens stay within about a quarter to half a second of each other, and each screen plays its own YouTube video, so ads can appear at different times; the extra screen catches up after an ad. If you make a new room code, the extra screen link changes too.
@@ -270,6 +270,7 @@ The extra screen now says which song and shows YouTube's error number, and the l
 The extra screen keeps following, and plays the next song as soon as the main screen moves on.
 
 **The extra screen pauses or stutters every few seconds**
+Pressing **Mute** or **Unmute** on a slow screen can make its video load for a moment and fall behind; the screen waits a few seconds before catching up. To avoid it, choose **Start with sound** or **Start without sound** when the screen opens, and leave the sound alone after that.
 The line at the bottom left shows how it's doing, for example "Following the main screen · muted · behind 0.3 s · jumps 1 · stalls 0". **Jumps** are how often this screen skipped to catch up with the main screen. **Stalls** are how often its own video stopped to load. Many stalls means the device or its connection can't keep up with the video: try a smaller window or another device, and check the main screen isn't pausing too. Many jumps is rare now: the screen learns how long it takes to restart and allows about a second of difference before jumping.
 
 **The extra screen (car, TV) is black**

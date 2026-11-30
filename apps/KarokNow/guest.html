@@ -95,6 +95,13 @@
       </div>
     </div>
   </div>
+  <!-- The first press is what lets the browser play sound, so the player is only created after it. -->
+  <div id="g-screen-start" class="g-screen-start">
+    <div class="g-start-title">Show the karaoke video on this screen</div>
+    <button type="button" id="g-start-sound" class="btn-solid g-start-btn">Start with sound</button>
+    <button type="button" id="g-start-muted" class="g-start-btn">Start without sound</button>
+    <div class="g-start-help">Choose "without sound" if another screen plays the sound. You can change it later with the Unmute / Mute button.</div>
+  </div>
   <div id="g-screen-note" class="g-screen-note">Starting…</div>
   <div id="g-screen-bar" class="g-screen-bar">
     <span id="g-screen-status" class="g-screen-status">Extra screen</span>
