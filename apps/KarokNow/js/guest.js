@@ -139,6 +139,11 @@
             li.append(n, img, t);
             list.appendChild(li);
         });
+        const total = q.length + (room.queueMore || 0);
+        const countEl = $("g-queue-count");
+        const had = countEl.textContent;
+        countEl.textContent = total ? String(total) : "";
+        if (had !== countEl.textContent && had !== "") { countEl.classList.remove("is-bump"); void countEl.offsetWidth; countEl.classList.add("is-bump"); }
         const extra = [];
         if (room.queueMore) extra.push("+" + room.queueMore + " more");
         if (room.shuffle) extra.push("shuffle is on, so the order may change");
@@ -494,6 +499,19 @@
     ["pointermove", "pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (screenMode) wakeBar(); }));
 
     window.addEventListener("error", (e) => { if (screenMode) note("Something went wrong on this screen: " + (e.message || "unknown error")); });
+
+    /* ---- Tabs: Add a song | Queue ---- */
+    function showTab(name) {
+        const queue = name === "queue";
+        $("g-pane-add").hidden = queue;
+        $("g-pane-queue").hidden = !queue;
+        $("g-tab-add").setAttribute("aria-selected", String(!queue));
+        $("g-tab-queue").setAttribute("aria-selected", String(queue));
+        try { sessionStorage.setItem(KEY + ":tab", name); } catch (e) { /* not remembered */ }
+    }
+    $("g-tab-add").addEventListener("click", () => showTab("add"));
+    $("g-tab-queue").addEventListener("click", () => showTab("queue"));
+    try { if (sessionStorage.getItem(KEY + ":tab") === "queue") showTab("queue"); } catch (e) { /* default tab */ }
 
     /* ---- Start ---- */
     $("g-build").textContent = KN.BUILD || "?";

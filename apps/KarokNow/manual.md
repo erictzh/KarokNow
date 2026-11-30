@@ -157,7 +157,7 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
 3. Type your name and the room code, then press **Join**.
 4. **Search** for a song, or paste a YouTube link, and press **Add**. Your phone says how many songs are before yours.
    - If search is resting or not working, use **Manual search**: it opens YouTube with your words. Copy the link of the video you want, come back and paste it.
-5. **Coming up** shows the queue; your songs are outlined.
+5. Under "Now playing" there are two tabs: **Add a song** (search, Manual search and pasting a link) and **Queue**, which shows how many songs are waiting, for example "Queue 3". Open **Queue** to see what's coming up; your songs are outlined. The phone remembers which tab you were on.
 
 ### Extra screens (the video on a second TV or tablet)
 

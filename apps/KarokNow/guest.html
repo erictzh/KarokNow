@@ -52,8 +52,12 @@
       <button type="button" id="g-screen-btn" class="g-screen-btn">Show the video on this device</button>
     </div>
 
-    <div class="g-card">
-      <div class="g-h2">Add a song</div>
+    <div class="g-tabs" role="tablist" aria-label="Add a song or see the queue">
+      <button type="button" role="tab" id="g-tab-add" class="g-tab" aria-selected="true" aria-controls="g-pane-add">Add a song</button>
+      <button type="button" role="tab" id="g-tab-queue" class="g-tab" aria-selected="false" aria-controls="g-pane-queue">Queue <span id="g-queue-count" class="g-count"></span></button>
+    </div>
+
+    <div id="g-pane-add" class="g-card" role="tabpanel" aria-labelledby="g-tab-add">
       <div class="g-row">
         <input type="text" id="g-search" placeholder="Song or singer" autocomplete="off" enterkeyhint="search" aria-label="Song or singer">
         <button type="button" id="g-search-btn" class="btn-solid">Search</button>
@@ -75,7 +79,7 @@
       <div id="g-msg" class="g-msg" role="status" aria-live="polite"></div>
     </div>
 
-    <div class="g-card">
+    <div id="g-pane-queue" class="g-card" role="tabpanel" aria-labelledby="g-tab-queue" hidden>
       <div class="g-h2">Coming up <span id="g-queue-info" class="g-help"></span></div>
       <ol id="g-queue" class="g-queue"></ol>
     </div>
