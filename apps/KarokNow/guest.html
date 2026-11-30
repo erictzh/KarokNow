@@ -91,8 +91,6 @@
   <div class="g-stage">
     <div class="g-video">
       <div id="g-player"></div>
-      <!-- Catches taps over the video (taps on YouTube's player never reach this page), to show the buttons again. -->
-      <div id="g-tapcatch" class="g-tapcatch"></div>
       <div id="g-screen-overlay" class="g-screen-overlay">
         <div id="g-screen-small" class="g-screen-small"></div>
         <div id="g-screen-big" class="g-screen-big">Waiting for the main screen…</div>
@@ -106,6 +104,9 @@
     <button type="button" id="g-start-muted" class="g-start-btn">Start without sound</button>
     <div class="g-start-help">Choose "without sound" if another screen plays the sound. You can change it later with the Unmute / Mute button.</div>
   </div>
+  <!-- A strip along the top edge catches taps (taps inside YouTube's player never reach this page) to show the buttons
+       again. It is only a strip, so everything else on the video, such as the Skip ad button, still gets the tap. -->
+  <div id="g-tapcatch" class="g-tapcatch" title="Tap here for the buttons"></div>
   <div id="g-screen-note" class="g-screen-note">Starting…</div>
   <div id="g-screen-bar" class="g-screen-bar">
     <span id="g-screen-status" class="g-screen-status">Extra screen</span>

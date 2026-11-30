@@ -151,7 +151,7 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-screen-bar button { min-height: 40px; }
 .g-screen-status { font-size: 12px; color: #9a9ca6; padding: 0 6px; }
 #g-unmute.is-on { border-color: #dd531a; color: #e9e9ee; }
-.g-tapcatch { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; }
+.g-tapcatch { position: absolute; top: 0; right: 0; left: 0; height: 72px; z-index: 2; }
 /* A plain line in the corner that always says what this screen is doing (so a black screen is never silent). */
 .g-screen-note {
     position: absolute; left: 0; bottom: 0; z-index: 4;

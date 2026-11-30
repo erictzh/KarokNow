@@ -275,6 +275,9 @@ The extra screen now says which song and shows YouTube's error number, and the l
 
 The extra screen keeps following, and plays the next song as soon as the main screen moves on.
 
+**Ads on the extra screen**
+Every screen plays its own copy of the video, so YouTube can show an ad on one screen and not on another (and an ad on the main screen doesn't hold up the others). On the extra screen, tap the **Skip ad** button in the video as usual. Only a strip along the top edge of the extra screen is used to bring back its Unmute / Full screen buttons; the rest of the video takes your taps. After an ad, the screen jumps forward by itself to catch up with the main screen. YouTube Premium on that screen's browser removes the ads.
+
 **The extra screen pauses or stutters every few seconds**
 Pressing **Mute** or **Unmute** on a slow screen can make its video load for a moment and fall behind; the screen waits a few seconds before catching up. To avoid it, choose **Start with sound** or **Start without sound** when the screen opens, and leave the sound alone after that.
 The line at the bottom left shows how it's doing, for example "Following the main screen · muted · behind 0.3 s · jumps 1 · stalls 0". **Jumps** are how often this screen skipped to catch up with the main screen. **Stalls** are how often its own video stopped to load. Many stalls means the device or its connection can't keep up with the video: try a smaller window or another device, and check the main screen isn't pausing too. Many jumps is rare now: the screen learns how long it takes to restart and allows about a second of difference before jumping.
