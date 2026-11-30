@@ -12,21 +12,46 @@ KarokNow works fully without it. Only use it if you want the search box inside t
 
 ## Start it
 
-You need [Node.js](https://nodejs.org) (version 20 or newer) on your computer.
+You need [Node.js](https://nodejs.org) (version 20 or newer). The first start installs the rest by itself.
 
-In this `karoknow-helper` folder, run these once:
+### Windows
 
-```bash
-npm install
-```
+- **Start:** double-click `start-helper.cmd`. A window opens; leave it open while you sing.
+- **Start from KarokNow's Settings:** double-click `setup-windows.cmd` once. After that, the **Start the helper** button in Settings opens the helper for you (your browser asks "Open KarokNow helper?"; you can tick "always allow"). `remove-windows.cmd` undoes it. If you move this folder, run the setup again.
 
-Then, each time you want it:
+### Mac
 
-```bash
-npm start
-```
+Double-click `start-helper.command`. (The first time, macOS may say it's from an unknown developer: right-click it, choose Open, then Open again.)
 
-It prints the addresses it's using. Press Ctrl+C to stop it.
+### Android (in Termux)
+
+1. Install **Termux** from F-Droid (https://f-droid.org/packages/com.termux/), not the Play Store.
+2. In Termux, get KarokNow and run the setup once:
+
+   ```bash
+   pkg install git
+   ```
+
+   ```bash
+   git clone https://github.com/erictzh/karoknow
+   ```
+
+   ```bash
+   bash karoknow/karoknow-helper/setup-termux.sh
+   ```
+
+3. **A button on your home screen:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper**.
+4. **Start when the device turns on (optional):** install **Termux:Boot** from F-Droid and open it once.
+
+Chrome on Android can't start Termux, so KarokNow's **Start the helper** button there just reminds you to tap the home-screen button.
+
+### iPhone and iPad
+
+The helper can't run on them. Run it on a computer or an Android device on the same Wi-Fi.
+
+### By hand (any computer)
+
+In this folder, run `npm install` once, then `npm start` each time. Press Ctrl+C to stop it.
 
 ## Use it
 

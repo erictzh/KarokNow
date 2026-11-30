@@ -556,6 +556,43 @@
         renderSearchButton();
     }
 
+    /* "Start the helper": a web page can't start programs, so each device has its own way.
+       Windows: a karoknow-helper:// link (after setup-windows.cmd once). Others: say what to tap.
+       Then watch for the helper for a minute. */
+    let helperWatch = null;
+    function startHelper(el) {
+        const ua = navigator.userAgent;
+        let text;
+        if (/Windows/i.test(ua)) {
+            const a = document.createElement("a");
+            a.href = "karoknow-helper://start";
+            a.click();
+            text = "Starting the helper… If no window opens, run setup-windows.cmd once (in the karoknow-helper folder), or double-click start-helper.cmd there.";
+        } else if (/Android/i.test(ua)) {
+            text = "Android can't start it from here. Tap the KarokNow-helper button on your home screen (set up once with setup-termux.sh), then come back. Waiting for it…";
+        } else if (/iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1)) {
+            return msg(el, "The helper can't run on an iPhone or iPad. Run it on a computer or an Android device on the same Wi-Fi, and put its address in the box above.", true);
+        } else if (/Mac/i.test(ua)) {
+            text = "Double-click start-helper.command in the karoknow-helper folder. Waiting for it…";
+        } else {
+            text = "Run start-helper.command in the karoknow-helper folder. Waiting for it…";
+        }
+        msg(el, text);
+        clearInterval(helperWatch);
+        const until = Date.now() + 60000;
+        helperWatch = setInterval(async () => {
+            if (await KN.search.checkHelper(S)) {
+                clearInterval(helperWatch);
+                msg(el, "The helper is running.");
+                if (S.searchMode === "helper") checkHelperNow();
+                if (KN.room.status.open && !KN.room.status.connected) openRoom(false);
+            } else if (Date.now() > until) {
+                clearInterval(helperWatch);
+                msg(el, "Still can't find the helper. See karoknow-helper/README.md for how to start it.", true);
+            }
+        }, 2000);
+    }
+
     async function checkHelperNow() {
         const el = $("kn-helper-status");
         msg(el, "Looking for the helper…");
@@ -586,6 +623,8 @@
         $("kn-api-key").addEventListener("input", (e) => { S.apiKey = e.target.value.trim(); save(); });
         $("kn-helper-url").addEventListener("change", (e) => { S.helperUrl = e.target.value.trim(); save(); checkHelperNow(); });
         $("kn-helper-check").addEventListener("click", checkHelperNow);
+        $("kn-helper-start").addEventListener("click", () => startHelper($("kn-helper-status")));
+        $("kn-room-start").addEventListener("click", () => startHelper($("kn-room-status")));
         $("kn-add-karaoke").addEventListener("change", (e) => { S.addKaraokeToSearch = e.target.checked; save(); });
         $("kn-clip-toggle").addEventListener("change", async (e) => {
             S.clipboardCheck = e.target.checked;
@@ -828,6 +867,7 @@
         $("kn-room-toggle").checked = st.open;
         $("kn-room-controls").checked = !!S.roomGuestControls;
         $("kn-room-show").disabled = !st.connected;
+        $("kn-room-start").hidden = !st.open || st.connected;
         $("kn-room-newcode").disabled = !st.open;
         const btn = $("kn-room-btn");
         btn.hidden = !st.open;

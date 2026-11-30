@@ -263,7 +263,13 @@ export function lanAddresses() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    createHelper().listen(PORT, () => {
+    const server = createHelper();
+    server.on("error", (e) => {
+        if (e.code === "EADDRINUSE") console.log("The KarokNow helper is already running (or something else is using port " + PORT + "). You can close this window.");
+        else console.log("The helper couldn't start: " + e.message);
+        process.exitCode = 1;
+    });
+    server.listen(PORT, () => {
         console.log("KarokNow helper is running.");
         console.log("  On this computer:   http://localhost:" + PORT + "/");
         for (const ip of lanAddresses()) console.log("  On your Wi-Fi:      http://" + ip + ":" + PORT + "/");
