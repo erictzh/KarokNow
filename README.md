@@ -11,6 +11,10 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
 - **GitHub Pages:** in the repository's Settings → Pages, publish from the `main` branch, root folder. Then open https://erictzh.github.io/KarokNow/ (the address is case-sensitive: capital K and N).
 - **On your computer:** in this folder, run `npx serve` and open the address it shows.
 
+## User manual
+
+How to use it on a computer, tablet or phone, the helper, and party setups: [apps/KarokNow/manual.md](apps/KarokNow/manual.md), shown in the app from Settings → **Open the user manual**.
+
 ## What's in the folder
 
 | Path | What it is |

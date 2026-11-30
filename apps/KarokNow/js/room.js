@@ -125,6 +125,19 @@
         return a ? a + "/join?code=" + settings.roomCode : "";
     }
 
+    /* What the QR code holds. Many phone cameras don't treat a numbers-only address like
+       http://192.168.1.20:8787 as a link, so by default the code is a normal https link to
+       join.html on the published site, which sends the phone on to the room. That needs the
+       phone to have internet for a moment; settings.roomDirectQr puts the direct address in
+       the code instead, for hotspots without internet. */
+    const PUBLIC_JOIN = "https://erictzh.github.io/KarokNow/join.html";
+    function qrUrl(i) {
+        const a = status.wifi[i || 0];
+        if (!a) return "";
+        if (settings.roomDirectQr) return joinUrl(i);
+        return PUBLIC_JOIN + "#h=" + a.replace(/^https?:\/\//, "") + "&c=" + settings.roomCode;
+    }
+
     /* A QR code as an SVG string (the vendored qrcode-generator). */
     function qrSvg(text) {
         if (!text || typeof qrcode !== "function") return "";
@@ -134,5 +147,5 @@
         return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
     }
 
-    KN.room = { start, stop, publish, reply, joinUrl, qrSvg, status, loadWifi };
+    KN.room = { start, stop, publish, reply, joinUrl, qrUrl, qrSvg, status, loadWifi };
 })();

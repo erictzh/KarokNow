@@ -1,0 +1,234 @@
+# KarokNow user manual
+
+KarokNow is a karaoke player that runs in your web browser. It plays **karaoke versions** of songs from YouTube (the singing already taken out, the words on screen) from a song list you control. Friends can add songs from their own phones.
+
+Open it here: **https://erictzh.github.io/KarokNow/**
+
+You don't need to install anything to sing. The extra parts (searching without a key, and friends adding songs from their phones) need a small free program called **the helper**, explained below.
+
+## Which device can do what
+
+| Device | Play songs | Run the helper | Add songs as a guest |
+| --- | --- | --- | --- |
+| Windows PC or laptop | Yes | Yes | Yes |
+| Mac | Yes | Yes | Yes |
+| Android tablet or phone | Yes | Yes (with the Termux app) | Yes |
+| iPhone or iPad | Yes | No | Yes |
+| TV browser app | Usually (depends on the TV) | No | No |
+
+## Quick start: just singing
+
+1. Open **https://erictzh.github.io/KarokNow/** in Chrome, Edge, Safari or Firefox.
+2. On YouTube, find a karaoke version of a song and copy its link.
+3. Paste the link into **Add songs** and press **Add**. You can paste several links at once.
+4. Click a song to play it. Songs play one after another, with "Up next" shown for a moment between them.
+5. Press **Full screen** for the TV.
+
+That's all you need. Everything below is extra.
+
+## Adding songs
+
+- **Paste a link:** works with any kind of YouTube video link. Songs already in the list are skipped.
+- **Search on YouTube:** type a song or singer and press the button. YouTube opens in a new tab with "karaoke" added to your search. Copy the link you want and come back.
+- **Copied links:** in Settings, switch on **Offer to add copied links**. When you come back to KarokNow after copying a YouTube link, it asks whether to add the song. (Works in Chrome and Edge on the github.io link.)
+- **Bookmark button:** in Settings, drag **+ KarokNow** to your bookmarks bar. On any YouTube video page, click the bookmark and the song is added.
+- **Android Share menu:** install KarokNow (see [Install it as an app](#install-it-as-an-app)). Then in the YouTube app, tap **Share** on a video and choose **KarokNow**.
+- **A whole YouTube playlist:** switch to the **YouTube playlist** tab, paste the playlist's link and press **Load**. To reorder or remove songs, press **Copy into a local playlist**.
+- **Search inside KarokNow:** see [Search inside KarokNow](#search-inside-karoknow).
+
+## Playing
+
+- **Click a song** to play it now. The song playing is outlined in orange.
+- **Buttons:** previous, play/pause, next, start the song again, shuffle, and repeat (off, all, this song).
+- **Move a song:** drag the ⋮⋮ handle. **Remove a song:** press ✕.
+- **Several playlists:** use **New**, **Rename** and **Delete** next to the playlist name, for example "Party" and "Malay hits".
+- **Songs marked ⚠** can't be played inside other websites (the uploader doesn't allow it) or were removed. KarokNow skips them by itself.
+- **Resize the two sides:** drag the line between the video and the list. Double-click it to go back to normal.
+
+## Two screens: the playlist in its own window
+
+Handy with a laptop plugged into a TV.
+
+1. Press **Playlist in its own window** at the top.
+2. Drag the new window to your laptop screen. The first window now shows only the video: put it on the TV and press **Full screen**.
+3. Everything you do in the playlist window controls the video, and both windows always show the same songs.
+4. To go back to one window, close the playlist window or press **Bring the playlist back**.
+
+If nothing opens, your browser blocked the pop-up: allow pop-ups for the site and try again.
+
+## Search inside KarokNow
+
+In **Settings → Search inside KarokNow**, choose one of these:
+
+| Choice | What you need | Good to know |
+| --- | --- | --- |
+| **Off** | Nothing | Use the **Search on YouTube** button instead. |
+| **With my YouTube API key** | A free key from Google Cloud | About 100 searches a day. The key stays in your browser. In Google Cloud, limit the key to this site's address. |
+| **With the KarokNow helper** | The helper running on a computer or Android device | No key. Searches slowly on purpose (one every 10 seconds) and rests if YouTube complains. |
+
+"karaoke" is added to every search unless you switch that off.
+
+## The helper
+
+### What it does
+
+The helper is a small free program that runs on a computer or Android device next to KarokNow. It does two things a web page isn't allowed to do on its own:
+
+- **Search YouTube without a key.** Browsers don't let one website read another website's pages, so KarokNow asks the helper to search for it.
+- **Run the room** where friends add songs from their phones. A web page can't receive messages from other phones; the helper passes them along.
+
+It never signs in to YouTube, never downloads videos or sound, and has nothing to do with ads.
+
+**Please note:** searching this way isn't allowed by YouTube's rules. Keep it for yourself and your friends.
+
+### Set it up on Windows
+
+1. Install **Node.js** from https://nodejs.org (the **LTS** button), then restart the computer.
+2. [Download KarokNow](https://github.com/erictzh/KarokNow/archive/refs/heads/main.zip), right-click the ZIP and choose **Extract All**.
+3. Open the extracted folder, then **karoknow-helper**.
+4. Double-click **setup-windows.cmd** once. This lets the **Start the helper** button in KarokNow's Settings open the helper next time.
+5. Double-click **start-helper.cmd**. The first time, it spends a minute installing. Leave its window open while you sing.
+   - If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
+6. Open **https://erictzh.github.io/KarokNow/** (not the files you downloaded), go to Settings, choose the helper and press **Check**. If the browser asks to reach devices on your network, allow it.
+
+Next time, just press **Start the helper** in Settings, or double-click **start-helper.cmd**.
+
+### Set it up on a Mac
+
+1. Install **Node.js** from https://nodejs.org.
+2. [Download KarokNow](https://github.com/erictzh/KarokNow/archive/refs/heads/main.zip) and open the ZIP.
+3. In the **karoknow-helper** folder, double-click **start-helper.command**. The first time, macOS may say it's from an unknown developer: right-click it, choose **Open**, then **Open** again. Leave its window open.
+4. On https://erictzh.github.io/KarokNow/, go to Settings, choose the helper and press **Check**.
+
+### Set it up on an Android tablet or phone
+
+1. Install **Termux** from F-Droid: https://f-droid.org/packages/com.termux/ (not the Play Store version, which is out of date).
+2. Open Termux and type these lines one at a time, pressing Enter after each:
+
+   ```
+   pkg install git
+   git clone https://github.com/erictzh/KarokNow
+   bash KarokNow/karoknow-helper/setup-termux.sh
+   ```
+
+3. **Home-screen button:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper** whenever you want the helper.
+4. **Optional:** install **Termux:Boot** from F-Droid and open it once, and the helper starts by itself when the device turns on.
+5. Keep the device plugged in. In Termux's notification, tap **Acquire wakelock** so Android doesn't stop the helper.
+
+When the helper starts, it shows its addresses, for example `http://192.168.1.20:8787`.
+
+### iPhone and iPad
+
+The helper can't run on them: Apple doesn't allow apps that run programs like this. iPhones and iPads work fine for playing songs and as guests.
+
+## Party room: friends add songs from their phones
+
+### How it works
+
+- One device runs **the helper**.
+- One screen **plays the songs** and opens the room.
+- Everyone's phones join the room by scanning a QR code, and add songs. Each song shows who added it, so everyone knows whose turn is next.
+
+Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tablet hotspot**.
+
+### Open the room
+
+1. Start the helper.
+2. On the screen that plays the songs, open **Settings** and switch on **Open a room**. A 4-digit room code appears.
+3. Between songs, the screen shows a QR code and the code. Press **Room** at the top to show them big at any time.
+4. Optional: switch on **Let guests also pause and skip songs** so phones can work as remotes.
+5. **Make a new code** sends everyone out, for example when the party's over.
+
+### Join as a singer (on your phone)
+
+1. Connect to the same Wi-Fi or hotspot.
+2. Scan the QR code on the TV with your phone's camera and open the link (or type the address shown under the code into your browser).
+3. Type your name and the room code, then press **Join**.
+4. **Search** for a song, or paste a YouTube link, and press **Add**. Your phone says how many songs are before yours.
+5. **Coming up** shows the queue; your songs are outlined.
+
+### Party setups
+
+**A. Laptop plugged into the TV (HDMI)**
+
+1. Start the helper on the laptop.
+2. Open https://erictzh.github.io/KarokNow/ on the laptop and open the room.
+3. Optional: press **Playlist in its own window**, keep the list on the laptop and put the video on the TV.
+4. Singers join from their phones.
+
+**B. TV browser + Android tablet as the helper (no cable)**
+
+1. Turn on the tablet's hotspot and connect the TV and phones to it (or put everyone on the same home Wi-Fi).
+2. On the tablet, start the helper. Note the address it shows, like `http://192.168.43.1:8787`.
+3. On the TV's browser app, type **that address** (not the github.io link: a TV page opened from github.io can't talk to the tablet). Bookmark it.
+4. With the TV remote, open **Settings**, switch on **Open a room** and **Let guests also pause and skip songs**. The TV remembers these.
+5. Singers (and you, on the tablet) join from the QR code.
+6. **Press Play once with the TV remote** at the start. TVs often won't play sound until someone presses something on the TV itself; after that, phones can play and skip.
+
+TV browsers vary, and some older ones struggle with YouTube's player, so try one song before the party.
+
+**C. One Android tablet does everything**
+
+1. Start the helper on the tablet.
+2. In Chrome on the tablet, open `http://localhost:8787`.
+3. Open the room. Singers join from the QR code. Cast or mirror the tablet to the TV if you like.
+
+**About playlists:** KarokNow keeps playlists separately for each address. Songs saved on the github.io link don't appear at `http://...:8787`. Move them with **Settings → Save playlists to a file** and **Open a saved file**.
+
+## Install it as an app
+
+- **Android (Chrome):** press **Install app** at the top, or **Add to Home screen** in Chrome's menu. KarokNow then also appears in the **Share** menu of the YouTube app.
+- **Computer (Chrome or Edge):** press **Install app** at the top, or the install icon in the address bar.
+- **iPhone or iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+
+## Back up your playlists
+
+Your playlists are kept in the browser only. Clearing your browsing data deletes them.
+
+- **Settings → Save playlists to a file** downloads them as `karoknow-playlists.json`.
+- **Settings → Open a saved file** brings them back: choose **Add to my playlists** or **Replace all my playlists**.
+
+Use the same file to move playlists to another device.
+
+## Build number
+
+The top bar (and the bottom of Settings) shows **build** and a short code. It changes whenever KarokNow is updated. If a device shows an older code than another, refresh the page once or twice.
+
+## Problems and fixes
+
+**"This page was opened from a file on your computer…"**
+You opened the downloaded files. You don't need to: the download is only for the helper. Use https://erictzh.github.io/KarokNow/.
+
+**"Couldn't find the helper"**
+Make sure the helper's window (or Termux) is open and says it's running. On a computer, the address is `http://localhost:8787`. If the browser asked to reach devices on your network, allow it.
+
+**The helper window says it's already running**
+It's fine: close that window, one copy is enough.
+
+**Phones can't open the room's address**
+Check they're on the same Wi-Fi or hotspot. Hotel, office and café Wi-Fi often stops devices from seeing each other; use a phone or tablet hotspot instead. On a computer, allow Node through the firewall on private networks.
+
+**A song is skipped and marked ⚠**
+Its uploader doesn't allow it to play on other sites, or it was removed. Find another karaoke version.
+
+**Ads appear**
+They come from YouTube inside the player; KarokNow can't skip or block them. YouTube Premium on the playing browser removes them.
+
+**No sound on the TV until someone presses a button**
+TVs and browsers block sound until someone presses something on that screen. Press Play once with the TV remote.
+
+**Scanning the QR code shows text, or the room doesn't open**
+The QR code opens a short web link that forwards the phone to the room, so the phone needs internet for a moment. If you're on a hotspot without data, switch on **Settings → Phones have no internet**; the QR code then holds the room's address directly (some camera apps show it as text: type the address shown under the code into the browser instead).
+
+**"Search resting"**
+YouTube complained, so the helper pauses searching (15 minutes, then longer if it happens again). Use **Search on YouTube** or paste links meanwhile.
+
+**The second window doesn't open**
+Allow pop-ups for the site in your browser and try again.
+
+## What KarokNow can't do
+
+- Remove the singing from normal songs: use karaoke versions.
+- Skip or block YouTube's ads.
+- Download videos or sound.
+- See which video is open in another tab: that's why you copy, paste, share or use the bookmark button.

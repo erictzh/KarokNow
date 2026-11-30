@@ -866,6 +866,7 @@
         const st = KN.room.status;
         $("kn-room-toggle").checked = st.open;
         $("kn-room-controls").checked = !!S.roomGuestControls;
+        $("kn-room-directqr").checked = !!S.roomDirectQr;
         $("kn-room-show").disabled = !st.connected;
         $("kn-room-start").hidden = !st.open || st.connected;
         $("kn-room-newcode").disabled = !st.open;
@@ -882,7 +883,7 @@
         const join = $("kn-empty-join");
         const url = st.connected ? KN.room.joinUrl(S.roomAddress) : "";
         if (url) {
-            join.innerHTML = KN.room.qrSvg(url) + "<div>Add songs from your phone<br>Scan, or open <span class=\"kn-mono\"></span><br>Room code <b></b></div>";
+            join.innerHTML = KN.room.qrSvg(KN.room.qrUrl(S.roomAddress)) + "<div>Add songs from your phone<br>Scan, or open <span class=\"kn-mono\"></span><br>Room code <b></b></div>";
             join.querySelector(".kn-mono").textContent = url.replace(/\?code=.*/, "");
             join.querySelector("b").textContent = S.roomCode;
             join.hidden = false;
@@ -901,7 +902,7 @@
         if (!st.wifi[S.roomAddress]) S.roomAddress = 0;
         sel.value = String(S.roomAddress);
         const url = KN.room.joinUrl(S.roomAddress);
-        $("kn-join-qr").innerHTML = url ? KN.room.qrSvg(url) : "";
+        $("kn-join-qr").innerHTML = url ? KN.room.qrSvg(KN.room.qrUrl(S.roomAddress)) : "";
         $("kn-join-url").textContent = url ? url.replace(/\?code=.*/, "") : "This computer has no Wi-Fi address. Connect it to Wi-Fi or a hotspot.";
         $("kn-join-code").textContent = S.roomCode || "";
         $("kn-join-guests").textContent = st.guests ? "In the room: " + st.names.join(", ") : "Nobody has joined yet.";
@@ -924,6 +925,7 @@
             else { S.roomOpen = false; save(); KN.room.stop(); }
         });
         $("kn-room-controls").addEventListener("change", (e) => { S.roomGuestControls = e.target.checked; save(); publishRoom(); });
+        $("kn-room-directqr").addEventListener("change", (e) => { S.roomDirectQr = e.target.checked; save(); renderRoom(); });
         $("kn-room-newcode").addEventListener("click", () => openRoom(true));
         const showJoin = () => { closeSettings(); $("kn-overlay").hidden = false; $("kn-join").hidden = false; KN.room.loadWifi(); renderJoinDialog(); };
         $("kn-room-show").addEventListener("click", showJoin);

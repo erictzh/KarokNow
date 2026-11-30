@@ -489,3 +489,14 @@ body.kn-remote #kn-room-btn { display: none; }
     text-decoration: none;
     font-weight: 600;
 }
+.kn-manual-row { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.kn-manual-link {
+    color: var(--ui-fg);
+    text-decoration: none;
+    font-size: 12px;
+    border: 1px solid var(--ui-accent);
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+.kn-manual-link:hover { background: var(--ui-bg); }
+.kn-about a { color: var(--ui-accent-text); }

@@ -5,7 +5,7 @@ const CACHE = "karoknow-v2";
 const SHELL = [
     "./", "index.html", "style.css", "manifest.webmanifest", "app-logo.png",
     "js/build.js", "js/storage.js", "js/sources.js", "js/player.js", "js/playlist.js", "js/layout.js", "js/search.js", "js/room.js", "js/app.js", "vendor/qrcode.js",
-    "guest.html", "guest.css", "js/guest.js",
+    "guest.html", "guest.css", "js/guest.js", "manual.html", "manual.css", "manual.md", "vendor/marked.umd.js",
     "../../shared/styles/tokens.css", "../../shared/styles/buttons.css", "../../shared/styles/topbar.css",
     "../../shared/styles/scrollbars.css", "../../shared/styles/toggle.css",
 ];

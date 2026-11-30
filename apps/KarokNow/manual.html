@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171312">
+<title>KarokNow user manual</title>
+<link rel="icon" type="image/png" href="app-logo.png">
+<link rel="stylesheet" href="../../shared/styles/tokens.css">
+<link rel="stylesheet" href="../../shared/styles/buttons.css">
+<link rel="stylesheet" href="../../shared/styles/scrollbars.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="m-top">
+  <a class="kn-wordmark" href="./"><span class="kn-w-karok">Karok</span><span class="kn-w-now">Now</span></a>
+  <a class="m-back" href="./">Open KarokNow</a>
+</header>
+<div class="m-wrap">
+  <nav id="m-toc" class="m-toc" aria-label="Contents"></nav>
+  <main id="m-body" class="m-body">Loading the manual…</main>
+</div>
+<script src="js/build.js"></script>
+<script src="vendor/marked.umd.js"></script>
+<script>
+/* Shows manual.md: turns it into a page, gives each heading a link name,
+   and builds the contents list from the main headings. */
+(function () {
+    "use strict";
+    const body = document.getElementById("m-body");
+    const toc = document.getElementById("m-toc");
+    const slug = (t) => t.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+
+    fetch("manual.md", { cache: "no-cache" })
+        .then((r) => { if (!r.ok) throw new Error(); return r.text(); })
+        .then((md) => {
+            body.innerHTML = marked.parse(md);
+            // Links to other sites open in a new tab.
+            body.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+            const list = document.createElement("ol");
+            body.querySelectorAll("h2, h3").forEach((h) => {
+                h.id = slug(h.textContent);
+                if (h.tagName !== "H2") return;
+                const li = document.createElement("li");
+                const a = document.createElement("a");
+                a.href = "#" + h.id;
+                a.textContent = h.textContent;
+                li.appendChild(a);
+                list.appendChild(li);
+            });
+            const title = document.createElement("div");
+            title.className = "m-toc-title";
+            title.textContent = "Contents";
+            toc.append(title, list);
+            const foot = document.createElement("p");
+            foot.className = "m-build";
+            foot.textContent = "KarokNow build " + ((window.KN && window.KN.BUILD) || "?");
+            body.appendChild(foot);
+            if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+        })
+        .catch(() => {
+            body.innerHTML = "";
+            const p = document.createElement("p");
+            p.innerHTML = 'The manual can\'t be shown from a downloaded file. <a href="https://erictzh.github.io/KarokNow/apps/KarokNow/manual.html">Open the manual online</a>.';
+            body.appendChild(p);
+        });
+})();
+</script>
+</body>
+</html>

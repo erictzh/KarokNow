@@ -100,3 +100,4 @@ button.btn-solid { font-size: 14px; }
 .g-queue .g-q-title { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-empty { color: var(--ui-fg-muted); font-size: 13px; }
 .g-foot { text-align: center; font-size: 11px; color: var(--ui-fg-muted); padding: 0 16px 24px; }
+.g-foot a { color: var(--ui-accent-text); }

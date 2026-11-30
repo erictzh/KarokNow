@@ -1,0 +1,48 @@
+/* The user manual page. Colours and buttons come from ../../shared/styles/. */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+html, body { margin: 0; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); }
+body { font-size: 15px; line-height: 1.6; }
+.m-top {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center;
+    height: 56px; padding: 0 20px;
+    border-bottom: 1px solid var(--ui-border);
+    background: color-mix(in srgb, var(--ui-bg-alt) 95%, black);
+}
+.kn-wordmark { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
+.kn-w-karok { color: var(--ui-fg); }
+.kn-w-now { color: var(--ui-accent); }
+.m-back {
+    color: var(--ui-fg); text-decoration: none; font-size: 13px;
+    border: 1px solid var(--ui-border); border-radius: 6px; padding: 6px 12px;
+}
+.m-back:hover { background: var(--ui-bg-card); }
+.m-wrap { display: flex; gap: 40px; max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+.m-toc { flex: 0 0 230px; position: sticky; top: 80px; align-self: flex-start; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 13px; }
+.m-toc-title { font-weight: 600; color: var(--ui-fg-muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; margin-bottom: 8px; }
+.m-toc ol { margin: 0; padding-left: 28px; color: var(--ui-fg-muted); }
+.m-toc li { margin: 4px 0; }
+.m-toc a { color: var(--ui-fg); text-decoration: none; }
+.m-toc a:hover { color: var(--ui-accent); }
+.m-body { flex: 1 1 auto; min-width: 0; max-width: 760px; }
+.m-body h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
+.m-body h2 { font-size: 22px; margin: 40px 0 10px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
+.m-body h3 { font-size: 17px; margin: 26px 0 8px; color: var(--ui-fg); }
+.m-body p, .m-body li { color: #d6d6dc; }
+.m-body strong { color: var(--ui-fg); }
+.m-body a { color: var(--ui-accent-text); }
+.m-body ul, .m-body ol { padding-left: 24px; }
+.m-body li { margin: 4px 0; }
+.m-body code { font-family: var(--ui-mono); font-size: 0.92em; background: #0c0c0cab; border: 1px solid var(--ui-border); border-radius: 4px; padding: 1px 5px; }
+.m-body pre { background: #0c0c0cab; border: 1px solid var(--ui-border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.m-body pre code { background: none; border: 0; padding: 0; }
+.m-body table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; display: block; overflow-x: auto; }
+.m-body th, .m-body td { border: 1px solid var(--ui-border); padding: 8px 10px; text-align: left; vertical-align: top; }
+.m-body th { background: var(--ui-bg-card); color: var(--ui-fg); }
+.m-build { margin-top: 48px; font-size: 12px; color: var(--ui-fg-muted) !important; }
+@media (max-width: 860px) {
+    .m-wrap { flex-direction: column; gap: 8px; padding: 16px 16px 60px; }
+    .m-toc { position: static; max-height: none; flex: none; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 12px 14px; }
+    .m-body h1 { font-size: 24px; margin-top: 16px; }
+}
