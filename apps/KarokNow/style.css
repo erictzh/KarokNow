@@ -517,3 +517,30 @@ body.kn-remote #kn-room-btn { display: none; }
 }
 .kn-linkbtn:hover { color: var(--ui-fg); background: none; }
 #kn-update-note.is-new { color: var(--kn-warn); font-weight: 600; }
+
+/* ---- Display settings (the gear: ../../shared/js/displaySettings.js, set up in js/display.js;
+   gear and pop-up styles in shared/styles/displaySettings.css) ---- */
+/* Interface size: the controls, not the video. */
+.topbar,
+.kn-banner,
+.kn-now,
+.kn-controls,
+.kn-list-col > *,
+.kn-modal,
+.kn-toast {
+    zoom: var(--zn-ui-zoom, 1);
+}
+/* The gear floats at the bottom left: keep the player buttons and the list clear of it. */
+.kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
+body.kn-stacked .kn-controls,
+body.kn-remote .kn-controls { padding-left: 0; }
+body.kn-stacked .kn-list-col,
+body.kn-remote .kn-list-col,
+body.kn-popped .kn-video-col { padding-bottom: 64px; }
+body.kn-popped .kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
+/* Dialogs keep fitting the screen at any interface size (their size is set before the zoom). */
+.kn-modal {
+    width: min(480px, calc((100vw - 32px) / var(--zn-ui-zoom, 1)));
+    max-height: calc((100vh - 32px) / var(--zn-ui-zoom, 1));
+}
+.kn-join { width: min(720px, calc((100vw - 32px) / var(--zn-ui-zoom, 1))); }

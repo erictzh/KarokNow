@@ -961,7 +961,7 @@
                 const u = new URL(el.src || el.href, location.href);
                 if (u.origin === location.origin) urls.add(u.pathname);
             });
-            ["guest.html", "guest.css", "js/guest.js", "manual.html", "manual.css", "manual.md", "sw.js"].forEach((f) => urls.add(new URL(f, location.href).pathname));
+            ["guest.html", "guest.css", "js/guest.js", "js/guest-display.js", "../../shared/js/displaySettings.js", "manual.html", "manual.css", "manual.md", "sw.js"].forEach((f) => urls.add(new URL(f, location.href).pathname));
             await Promise.all([...urls].map((u) => fetch(u, { cache: "reload" }).catch(() => {})));
         } catch (e) { /* reload anyway */ }
         location.reload();

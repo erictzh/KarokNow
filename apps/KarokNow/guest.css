@@ -114,3 +114,6 @@ button.btn-solid { font-size: 14px; }
 .g-h3 { font-size: 13px; font-weight: 600; }
 .g-manual button { flex: 0 0 auto; }
 button:disabled { opacity: 0.5; cursor: default; }
+/* Display settings: the gear (bottom left) and Interface size. */
+.g-top, .g-main, .g-foot { zoom: var(--zn-ui-zoom, 1); }
+.g-foot { padding-bottom: 72px; }

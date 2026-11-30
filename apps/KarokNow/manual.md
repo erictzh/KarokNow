@@ -44,6 +44,7 @@ That's all you need. Everything below is extra.
 - **Several playlists:** use **New**, **Rename** and **Delete** next to the playlist name, for example "Party" and "Malay hits".
 - **Songs marked ⚠** can't be played inside other websites (the uploader doesn't allow it) or were removed. KarokNow skips them by itself.
 - **Resize the two sides:** drag the line between the video and the list. Double-click it to go back to normal.
+- **Make buttons and text bigger or smaller:** press the **gear** at the bottom left and move **Interface size** (75% to 175%). The video isn't affected. It's remembered in that browser; singers' phones have their own gear on the guest page.
 
 ## Two screens: the playlist in its own window
 

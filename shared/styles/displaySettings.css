@@ -1,0 +1,224 @@
+/* The gear button and its Display pop-up (shared/js/displaySettings.js). Where the gear sits and
+   what the settings change is each app's own CSS; this file is only the gear and the pop-up.
+   --zn-ui-zoom (the Interface size slider) is applied by each app to its own controls; the
+   floating gear applies it to itself. */
+
+.zn-display {
+  position: relative;
+}
+/* The apps' own global button/input rules (margins, padding, sizes) mustn't leak in here. */
+.zn-display button,
+.zn-display input {
+  margin: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+.zn-display-floating {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  zoom: var(--zn-ui-zoom, 1);
+}
+
+.zn-display-gear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ui-border);
+  background-color: #201918; /* opaque, like the menus */
+  color: var(--ui-fg-muted);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: color 0.15s, transform 0.25s;
+}
+.zn-display-gear:hover,
+.zn-display-gear.open {
+  color: var(--ui-fg);
+}
+.zn-display-gear.open {
+  transform: rotate(45deg);
+}
+
+.zn-display-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: 260px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background-color: #201918;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  color: var(--ui-fg);
+  font-family: var(--ui-font, inherit);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: default;
+}
+.zn-display-panel[hidden] {
+  display: none;
+}
+.zn-display-title {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ui-fg-muted);
+  margin-bottom: 10px;
+}
+.zn-display-row + .zn-display-row {
+  margin-top: 12px;
+}
+.zn-display-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.zn-display-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-muted);
+}
+.zn-display-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zn-display-control input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  cursor: pointer;
+}
+.zn-display-step,
+.zn-display-reset {
+  border: 1px solid var(--ui-border);
+  background-color: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.zn-display-step {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+.zn-display-step:disabled,
+.zn-display-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.zn-display-subtitle {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  color: var(--ui-fg-muted);
+}
+.zn-display-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zn-display-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+.zn-display-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ui-accent);
+  cursor: inherit;
+}
+.zn-display-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ui-fg);
+}
+.zn-display-choice select {
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background-color: #2a2220;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.zn-display-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.zn-display-note {
+  font-size: 11px;
+  color: var(--ui-fg-muted);
+}
+.zn-display-reset {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+/* Bigger targets while a finger is used (data-input: shared/js/inputMode.js; data-ze-input: ZEditor). */
+[data-input="touch"] .zn-display-gear,
+[data-ze-input="touch"] .zn-display-gear {
+  width: 48px;
+  height: 48px;
+}
+[data-input="touch"] .zn-display-step,
+[data-ze-input="touch"] .zn-display-step {
+  width: 34px;
+  height: 34px;
+}
+[data-input="touch"] .zn-display-control input[type="range"],
+[data-ze-input="touch"] .zn-display-control input[type="range"] {
+  height: 28px;
+}
+[data-input="touch"] .zn-display-checks,
+[data-ze-input="touch"] .zn-display-checks {
+  gap: 10px;
+}
+[data-input="touch"] .zn-display-check input,
+[data-ze-input="touch"] .zn-display-check input {
+  width: 22px;
+  height: 22px;
+}
+[data-input="touch"] .zn-display-choice select,
+[data-ze-input="touch"] .zn-display-choice select {
+  padding: 8px;
+}
+
+/* The "are you sure" pop-up a setting can ask for before it is switched on (shared/js/displaySettings.js, `confirm`). */
+.zn-confirm-backdrop { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.zn-confirm { max-width: 420px; width: 100%; padding: 16px; border-radius: 10px; background: var(--zn-panel-bg, #241e1c); color: var(--zn-fg, #f2ece8); border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); font: 14px/1.5 system-ui, sans-serif; }
+.zn-confirm-title { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+.zn-confirm-text { margin-bottom: 14px; }
+.zn-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.zn-confirm-actions button { min-height: 40px; padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.zn-confirm-actions .zn-confirm-ok { background: #e8622a; border-color: #e8622a; color: #fff; font-weight: 600; }
+
+/* A small line at the bottom of the pop-up: what this is and where the source code is. */
+.zn-display-about { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ui-border, rgba(255,255,255,.12)); font-size: 11px; line-height: 1.5; color: var(--ui-fg-muted, #9a9ca6); }
+.zn-display-about a { color: inherit; text-decoration: underline; }
+.zn-display-about a:hover { color: var(--ui-fg, #fff); }
