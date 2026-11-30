@@ -6,7 +6,14 @@
 set -e
 cd "$(dirname "$0")"
 DIR="$(pwd)"
+# Update everything first: installing a new Node.js on top of older Termux packages fails
+# with "CANNOT LINK EXECUTABLE node: library ... not found". Keep existing settings files.
+pkg upgrade -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
 pkg install -y nodejs
+if ! node --version >/dev/null 2>&1; then
+  echo "Node.js doesn't start. Run 'pkg upgrade', answer y, then run this setup again."
+  exit 1
+fi
 npm install
 
 mkdir -p ~/.shortcuts ~/.termux/boot

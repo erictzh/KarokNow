@@ -220,6 +220,9 @@ TVs and browsers block sound until someone presses something on that screen. Pre
 **Scanning the QR code shows text, or the room doesn't open**
 The QR code opens a short web link that forwards the phone to the room, so the phone needs internet for a moment. If you're on a hotspot without data, switch on **Settings → Phones have no internet**; the QR code then holds the room's address directly (some camera apps show it as text: type the address shown under the code into the browser instead).
 
+**Termux says "CANNOT LINK EXECUTABLE node: library … not found"**
+Termux's other packages are older than its new Node.js. Type `pkg upgrade`, answer **y** (press Enter at any question about a configuration file), then run `bash KarokNow/karoknow-helper/setup-termux.sh` again.
+
 **"Search resting"**
 YouTube complained, so the helper pauses searching (15 minutes, then longer if it happens again). Use **Search on YouTube** or paste links meanwhile.
 

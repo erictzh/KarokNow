@@ -40,6 +40,8 @@ Double-click `start-helper.command`. (The first time, macOS may say it's from an
    bash KarokNow/karoknow-helper/setup-termux.sh
    ```
 
+   If Termux ever says `CANNOT LINK EXECUTABLE "node": library ... not found`, run `pkg upgrade`, answer y, and run the setup again.
+
 3. **A button on your home screen:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper**.
 4. **Start when the device turns on (optional):** install **Termux:Boot** from F-Droid and open it once.
 
