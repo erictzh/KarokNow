@@ -131,17 +131,14 @@
         if (remember) { S.panelTab = name; save(); }
     }
 
-    /* Tabs on narrow screens (CSS), and on touch screens of any size or when chosen in Settings. */
+    /* Two tabs on every screen (Settings can switch to "together"). Narrow screens always use tabs (CSS). */
     function applyPanelLayout() {
-        let touch = false;
-        try { touch = window.matchMedia("(hover: none) and (pointer: coarse)").matches; } catch (e) { touch = false; }
-        const on = S.panelLayout === "tabs" || (S.panelLayout !== "side" && touch);
-        document.body.classList.toggle("kn-tabs-on", on);
+        document.body.classList.toggle("kn-tabs-on", S.panelLayout !== "side");
     }
 
     function initPanelTabs() {
         applyPanelLayout();
-        $("kn-layout-select").value = S.panelLayout || "auto";
+        $("kn-layout-select").value = S.panelLayout === "side" ? "side" : "tabs";
         $("kn-layout-select").addEventListener("change", (e) => { S.panelLayout = e.target.value; save(); applyPanelLayout(); });
         $("kn-tab-add").addEventListener("click", () => showPanelTab("add", true));
         $("kn-tab-list").addEventListener("click", () => showPanelTab("list", true));
