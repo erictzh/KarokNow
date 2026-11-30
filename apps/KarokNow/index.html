@@ -89,6 +89,12 @@
       <button type="button" id="kn-pl-delete" title="Delete playlist">Delete</button>
     </div>
 
+    <!-- On a phone (narrow screens): Add songs | Playlist as two tabs. Hidden on wide screens, which show both. -->
+    <div id="kn-tabs" class="kn-tabs" role="tablist" aria-label="Add songs or see the playlist">
+      <button type="button" role="tab" id="kn-tab-add" class="kn-tab" aria-selected="false">Add songs</button>
+      <button type="button" role="tab" id="kn-tab-list" class="kn-tab" aria-selected="true">Playlist <span id="kn-tab-count" class="kn-count"></span></button>
+    </div>
+
     <!-- Local: add songs -->
     <div id="kn-add-local" class="kn-card">
       <div class="kn-card-title">Add songs</div>

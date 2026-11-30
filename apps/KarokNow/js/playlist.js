@@ -217,14 +217,14 @@
         if (!pl) {
             const li = document.createElement("li");
             li.className = "kn-empty-list";
-            li.textContent = "Paste a YouTube playlist link above and press Load.";
+            li.textContent = "Paste a YouTube playlist link in the Load a YouTube playlist box and press Load.";
             listEl.appendChild(li);
             return;
         }
         if (!pl.songs.length) {
             const li = document.createElement("li");
             li.className = "kn-empty-list";
-            li.textContent = pl.source === "youtube" ? "Paste a YouTube playlist link above and press Load." : "No songs yet. Paste a YouTube karaoke link above and press Add.";
+            li.textContent = pl.source === "youtube" ? "Paste a YouTube playlist link in the Load a YouTube playlist box and press Load." : "No songs yet. Paste a YouTube karaoke link in the Add songs box and press Add.";
             listEl.appendChild(li);
             return;
         }

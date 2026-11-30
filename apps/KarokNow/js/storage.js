@@ -17,6 +17,7 @@
         repeat: "off",        // "off" | "one" | "all"
         source: "local",      // which tab is showing
         currentPlaylistId: null,
+        panelTab: "",         // phone layout: "add" | "list"; empty until the person chooses
         roomOpen: false,
         roomCode: "",
         roomKey: "",

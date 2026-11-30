@@ -548,3 +548,31 @@ body.kn-popped .kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
 .kn-join-screen { font-family: var(--ui-mono); font-size: 13px; color: var(--ui-fg); overflow-wrap: anywhere; }
 .kn-helper-open { align-self: flex-start; display: inline-block; }
 .kn-helper-open[hidden] { display: none; }
+
+/* ---- Phone layout: Add songs | Playlist as two tabs (wide screens show both) ---- */
+.kn-tabs { display: none; }
+body.kn-stacked .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--ui-border); }
+.kn-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: var(--ui-fg-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+.kn-tab:hover { background: transparent; color: var(--ui-fg); }
+.kn-tab[aria-selected="true"] { color: var(--ui-fg); border-bottom-color: var(--ui-accent); }
+.kn-count { display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--ui-bg-alt); color: var(--ui-fg-muted); font-size: 12px; font-weight: 600; text-align: center; }
+.kn-count:empty { display: none; }
+.kn-tab[aria-selected="true"] .kn-count { background: var(--ui-accent); color: #fff; }
+.kn-count.is-bump { animation: kn-bump 0.6s ease; }
+@keyframes kn-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* Playlist tab: only the songs. Add songs tab: only the add box. */
+body.kn-stacked.kn-tab-list #kn-add-local,
+body.kn-stacked.kn-tab-list #kn-add-youtube { display: none; }
+body.kn-stacked.kn-tab-add .kn-list-head,
+body.kn-stacked.kn-tab-add #kn-songs { display: none; }
+body.kn-stacked #kn-add-local > .kn-card-title { display: none; }

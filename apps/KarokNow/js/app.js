@@ -95,9 +95,10 @@
             $("kn-songs").textContent = "";
             const li = document.createElement("li");
             li.className = "kn-empty-list";
-            li.textContent = "Paste a YouTube playlist link above and press Load.";
+            li.textContent = "Paste a YouTube playlist link in the Load a YouTube playlist box and press Load.";
             $("kn-songs").appendChild(li);
             $("kn-count").textContent = "";
+            setTabCount(0);
             return;
         }
         KN.playlist.render($("kn-songs"), {
@@ -107,9 +108,35 @@
             onReorder: (from, to) => KN.playlist.moveSong(view, from, to),
         });
         const bad = view.songs.filter((s) => s.status === "unplayable").length;
+        setTabCount(view.songs.length);
         $("kn-count").textContent = view.songs.length
             ? view.songs.length + (view.songs.length === 1 ? " song" : " songs") + (bad ? ", " + bad + " can't be played" : "")
             : "";
+    }
+
+    /* ---- Phone layout: Add songs | Playlist tabs (the CSS shows them only on narrow screens) ---- */
+    function setTabCount(n) {
+        const el = $("kn-tab-count");
+        const had = el.textContent;
+        el.textContent = n ? String(n) : "";
+        if (had !== el.textContent && had !== "") { el.classList.remove("is-bump"); void el.offsetWidth; el.classList.add("is-bump"); }
+    }
+
+    function showPanelTab(name, remember) {
+        const list = name === "list";
+        document.body.classList.toggle("kn-tab-list", list);
+        document.body.classList.toggle("kn-tab-add", !list);
+        $("kn-tab-add").setAttribute("aria-selected", String(!list));
+        $("kn-tab-list").setAttribute("aria-selected", String(list));
+        if (remember) { S.panelTab = name; save(); }
+    }
+
+    function initPanelTabs() {
+        $("kn-tab-add").addEventListener("click", () => showPanelTab("add", true));
+        $("kn-tab-list").addEventListener("click", () => showPanelTab("list", true));
+        // Until the person chooses: Add songs when the playlist is empty, else the playlist.
+        const cur = KN.playlist.current();
+        showPanelTab(S.panelTab || (cur && cur.songs.length ? "list" : "add"), false);
     }
 
     function renderNow() {
@@ -337,6 +364,7 @@
             $("kn-ytpl-load").disabled = true;
             try {
                 const pl = await KN.playlist.loadYouTube(listId, existing);
+                showPanelTab("list", false);
                 msg(ytMsg, "Loaded " + pl.songs.length + " songs. " + ytDefault);
             } catch (e) {
                 msg(ytMsg, e.message, true);
@@ -359,6 +387,7 @@
             const pl = KN.playlist.current();
             if (!pl || pl.source !== "youtube") return;
             const copy = KN.playlist.importToLocal(pl);
+            showPanelTab("list", false);
             toast("Copied into \"" + copy.name + "\". You can now reorder and remove songs.");
         });
     }
@@ -501,6 +530,7 @@
         $("kn-clip-text").textContent = "Add the song you copied?";
         $("kn-clip").hidden = false;
         if (S.source !== "local") setSource("local");
+        showPanelTab("add", false); // on a phone, so the offer can be seen
         const info = await KN.sources.lookup(id);
         if (clipOfferId === id && info.title) $("kn-clip-text").textContent = "Add \"" + info.title + "\"?";
     }
@@ -1037,6 +1067,7 @@
         KN.playlist.init(state, onStateChange);
         if (!IS_REMOTE) KN.layout.init(S, save);
         else KN.layout.apply = () => {};
+        initPanelTabs();
         wirePlayer();
         wirePlaylists();
         wireAdding();
