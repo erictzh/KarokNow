@@ -1,2 +1,44 @@
 # KarokNow
-a test project for yt karaoke
+
+A karaoke player that runs in the browser. It plays YouTube karaoke videos from a playlist you control: paste links, load a YouTube playlist, or search.
+
+It is built as a ZineNow app, with the same look and the same folder layout, so `apps/KarokNow/` can later be copied into ZineNow.
+
+## Open it
+
+KarokNow has to be opened from a web address. YouTube's player won't play videos on a page opened straight from a file.
+
+- **GitHub Pages:** in the repository's Settings → Pages, publish from the `main` branch, root folder. Then open `https://<user>.github.io/<repo>/`.
+- **On your computer:** in this folder, run `npx serve` and open the address it shows.
+
+## What's in the folder
+
+| Path | What it is |
+| --- | --- |
+| `apps/KarokNow/index.html` | The app page |
+| `apps/KarokNow/style.css` | KarokNow's own styles |
+| `apps/KarokNow/js/player.js` | The YouTube player |
+| `apps/KarokNow/js/playlist.js` | Song lists, order, adding and removing, YouTube playlist import |
+| `apps/KarokNow/js/sources.js` | Reading YouTube links, song titles, clipboard, `?add=` links |
+| `apps/KarokNow/js/search.js` | Optional search with your own YouTube API key |
+| `apps/KarokNow/js/layout.js` | The two columns and the divider between them |
+| `apps/KarokNow/js/storage.js` | Saving in the browser, export and import |
+| `apps/KarokNow/js/app.js` | Connects the parts |
+| `apps/KarokNow/app-logo.png`, `app-desc.txt`, `readme.md` | For the ZineNow dashboard card |
+| `shared/styles/` | Copies of ZineNow's shared styles (colours, buttons, top bar, switches, scrollbars) |
+
+## Adding it to ZineNow later
+
+1. Copy `apps/KarokNow/` into ZineNow's `apps/` folder (ZineNow already has `shared/styles/`).
+2. Add this to `config/apps-config.js`:
+
+   ```js
+   {
+     folder: "KarokNow",
+     desc: "Karaoke from YouTube playlists"
+   },
+   ```
+
+## Not built yet
+
+From the brief's build phases: the optional helper server for searching without a key (phase 5, second half), the Android share menu (phase 6) and a phone remote.

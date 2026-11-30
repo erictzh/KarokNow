@@ -1,0 +1,25 @@
+# KarokNow
+
+Sing along to YouTube karaoke videos from a playlist you control.
+
+KarokNow plays karaoke versions of songs (the singing already removed, the words on screen) through YouTube's own player. It doesn't change the sound, and it doesn't skip or block ads.
+
+## Getting songs in
+
+- **Paste links:** copy a YouTube video link and paste it into "Add songs". You can paste several at once.
+- **Search on YouTube:** type a song and press the button. YouTube opens in a new tab with "karaoke" added to your search. Copy the link of the video you want and come back.
+- **Copied links:** turn on "Offer to add copied links" in Settings. When you come back after copying a link, KarokNow offers to add it.
+- **Bookmark button:** drag "+ KarokNow" from Settings to your bookmarks bar. On a YouTube video page, click it to add that song.
+- **YouTube playlist:** on the YouTube playlist tab, paste a playlist link and press Load. Press "Copy into a local playlist" if you want to reorder or remove songs.
+- **Search inside KarokNow (optional):** paste a free YouTube API key in Settings.
+
+## Playing
+
+Click a song to play it. Drag the ⋮⋮ handle to move a song, and press ✕ to remove one. Use Full screen for the TV.
+
+Videos whose owner doesn't allow playing on other sites are skipped and marked ⚠.
+
+## Good to know
+
+- KarokNow has to be opened from a web address (like GitHub Pages), not as a file on your computer, or YouTube won't play the videos.
+- Your playlists are kept in this browser only. Use **Settings → Save playlists to a file** now and then as a backup.

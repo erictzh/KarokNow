@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171312">
+<title>KarokNow</title>
+<link rel="icon" type="image/png" href="app-logo.png">
+<link rel="stylesheet" href="../../shared/styles/tokens.css">
+<link rel="stylesheet" href="../../shared/styles/buttons.css">
+<link rel="stylesheet" href="../../shared/styles/topbar.css">
+<link rel="stylesheet" href="../../shared/styles/scrollbars.css">
+<link rel="stylesheet" href="../../shared/styles/toggle.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="kn-wordmark"><span class="kn-w-karok">Karok</span><span class="kn-w-now">Now</span></div>
+    <div class="topbar-subtitle kn-subtitle">Karaoke from YouTube</div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" id="kn-settings-btn" aria-haspopup="dialog">Settings</button>
+  </div>
+</header>
+
+<div id="kn-file-warning" class="kn-banner" hidden>
+  KarokNow has to be opened from a web address, not from a file on your computer, or YouTube won't play the videos.
+  Open it from GitHub Pages, or run <code>npx serve</code> in the project folder and open the address it shows.
+</div>
+
+<main id="kn-split" class="kn-split">
+
+  <!-- Left: video -->
+  <section id="kn-video-col" class="kn-video-col" aria-label="Video">
+    <div id="kn-stage" class="kn-stage">
+      <div class="kn-player-box">
+        <div id="kn-player"></div>
+        <div id="kn-empty" class="kn-overlay kn-empty">
+          <div class="kn-overlay-big">Add a song to start</div>
+          <div class="kn-overlay-small">Paste a YouTube karaoke link under "Add songs".</div>
+        </div>
+        <div id="kn-upnext" class="kn-overlay kn-upnext" hidden>
+          <div class="kn-overlay-small">Up next</div>
+          <div id="kn-upnext-title" class="kn-overlay-big"></div>
+        </div>
+      </div>
+    </div>
+    <div class="kn-now">
+      <div class="kn-now-label">Now playing</div>
+      <div id="kn-now-title" class="kn-now-title">Nothing yet</div>
+    </div>
+    <div class="kn-controls" role="toolbar" aria-label="Player controls">
+      <button type="button" id="kn-prev" title="Previous song" aria-label="Previous song">&#9198;</button>
+      <button type="button" id="kn-play" class="kn-play" title="Play" aria-label="Play">&#9654;</button>
+      <button type="button" id="kn-next" title="Next song" aria-label="Next song">&#9197;</button>
+      <button type="button" id="kn-restart" title="Restart song" aria-label="Restart song">&#8634;</button>
+      <span class="kn-controls-gap"></span>
+      <button type="button" id="kn-shuffle" title="Shuffle" aria-pressed="false">Shuffle</button>
+      <button type="button" id="kn-repeat" title="Repeat">Repeat: off</button>
+      <button type="button" id="kn-fullscreen" title="Full screen" aria-label="Full screen">Full screen</button>
+    </div>
+  </section>
+
+  <div id="kn-divider" class="kn-divider" role="separator" aria-orientation="vertical" aria-label="Drag to resize. Double-click to reset." tabindex="0" title="Drag to resize. Double-click to reset."></div>
+
+  <!-- Right: playlist -->
+  <section id="kn-list-col" class="kn-list-col" aria-label="Playlist">
+
+    <div class="kn-seg" role="tablist" aria-label="Song source">
+      <button type="button" role="tab" id="kn-src-local" class="kn-seg-btn" aria-selected="true">Local playlist</button>
+      <button type="button" role="tab" id="kn-src-youtube" class="kn-seg-btn" aria-selected="false">YouTube playlist</button>
+    </div>
+
+    <div class="kn-pl-row">
+      <select id="kn-pl-select" aria-label="Playlist"></select>
+      <button type="button" id="kn-pl-new" title="New playlist">New</button>
+      <button type="button" id="kn-pl-rename" title="Rename playlist">Rename</button>
+      <button type="button" id="kn-pl-delete" title="Delete playlist">Delete</button>
+    </div>
+
+    <!-- Local: add songs -->
+    <div id="kn-add-local" class="kn-card">
+      <div class="kn-card-title">Add songs</div>
+      <div class="kn-paste-row">
+        <input type="text" id="kn-paste" placeholder="Paste YouTube links here" autocomplete="off" aria-label="YouTube links">
+        <button type="button" id="kn-paste-add" class="btn-solid">Add</button>
+      </div>
+      <div class="kn-paste-row">
+        <input type="text" id="kn-search" placeholder="Song or singer" autocomplete="off" aria-label="Search for a song">
+        <button type="button" id="kn-search-in-app" hidden>Search</button>
+        <button type="button" id="kn-search-yt">Search on YouTube</button>
+      </div>
+      <div id="kn-search-msg" class="kn-help"></div>
+      <div id="kn-results" class="kn-results"></div>
+      <div id="kn-clip" class="kn-clip" hidden>
+        <span id="kn-clip-text"></span>
+        <button type="button" id="kn-clip-add" class="btn-solid">Add</button>
+        <button type="button" id="kn-clip-no">No thanks</button>
+      </div>
+      <div id="kn-add-msg" class="kn-help"></div>
+    </div>
+
+    <!-- YouTube: load a playlist -->
+    <div id="kn-add-youtube" class="kn-card" hidden>
+      <div class="kn-card-title">Load a YouTube playlist</div>
+      <div class="kn-paste-row">
+        <input type="text" id="kn-ytpl-link" placeholder="Paste a YouTube playlist link" autocomplete="off" aria-label="YouTube playlist link">
+        <button type="button" id="kn-ytpl-load" class="btn-solid">Load</button>
+      </div>
+      <div id="kn-ytpl-msg" class="kn-help">The songs stay in the order of the YouTube playlist. To change them, copy them into a local playlist.</div>
+      <div class="kn-paste-row">
+        <button type="button" id="kn-ytpl-reload">Load again</button>
+        <button type="button" id="kn-ytpl-import">Copy into a local playlist</button>
+      </div>
+    </div>
+
+    <div class="kn-list-head">
+      <span id="kn-count" class="kn-help"></span>
+    </div>
+    <ol id="kn-songs" class="kn-songs" aria-label="Songs"></ol>
+  </section>
+</main>
+
+<!-- Settings -->
+<div id="kn-overlay" class="kn-modal-back" hidden></div>
+<div id="kn-settings" class="kn-modal" role="dialog" aria-labelledby="kn-settings-title" hidden>
+  <div class="kn-modal-head">
+    <span id="kn-settings-title">Settings</span>
+    <button type="button" id="kn-settings-close" class="kn-x" aria-label="Close">&#10005;</button>
+  </div>
+  <div class="kn-modal-body">
+
+    <div class="kn-set">
+      <div class="kn-set-title">Search inside KarokNow</div>
+      <label class="kn-radio"><input type="radio" name="kn-search-mode" value="off"> Off (use the Search on YouTube button)</label>
+      <label class="kn-radio"><input type="radio" name="kn-search-mode" value="api"> With my YouTube API key</label>
+      <input type="text" id="kn-api-key" placeholder="Paste your API key" autocomplete="off" spellcheck="false" aria-label="YouTube API key">
+      <div class="kn-help">A free Google key allows about 100 searches a day. It is kept only in this browser. In Google Cloud, limit the key to this site's address so nobody else can use it.</div>
+      <label class="toggle-row kn-toggle">
+        <span class="toggle-switch"><input type="checkbox" id="kn-add-karaoke"><span class="toggle-slider"></span></span>
+        <span>Add "karaoke" to every search</span>
+      </label>
+    </div>
+
+    <div class="kn-set">
+      <div class="kn-set-title">Check the clipboard</div>
+      <div class="kn-help">When you come back to KarokNow after copying a YouTube link, it offers to add the song.</div>
+      <label class="toggle-row kn-toggle">
+        <span class="toggle-switch"><input type="checkbox" id="kn-clip-toggle"><span class="toggle-slider"></span></span>
+        <span>Offer to add copied links</span>
+      </label>
+      <div id="kn-clip-status" class="kn-help"></div>
+    </div>
+
+    <div class="kn-set">
+      <div class="kn-set-title">Add from YouTube with one click</div>
+      <div class="kn-help">Drag this button to your bookmarks bar. On a YouTube video page, click the bookmark and the song is added here.</div>
+      <a id="kn-bookmarklet" class="kn-bookmarklet" href="#">+ KarokNow</a>
+    </div>
+
+    <div class="kn-set">
+      <div class="kn-set-title">Back up your playlists</div>
+      <div class="kn-help">Playlists are kept in this browser only. Clearing your browsing data deletes them, so save a copy now and then.</div>
+      <div class="kn-paste-row">
+        <button type="button" id="kn-export">Save playlists to a file</button>
+        <button type="button" id="kn-import">Open a saved file</button>
+        <input type="file" id="kn-import-file" accept=".json,application/json" hidden>
+      </div>
+      <div id="kn-import-choice" class="kn-paste-row" hidden>
+        <span id="kn-import-text" class="kn-help"></span>
+        <button type="button" id="kn-import-merge">Add to my playlists</button>
+        <button type="button" id="kn-import-replace">Replace all my playlists</button>
+      </div>
+      <div id="kn-import-msg" class="kn-help"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="kn-toast" class="kn-toast" role="status" aria-live="polite"></div>
+
+<script src="js/storage.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/player.js"></script>
+<script src="js/playlist.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/search.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

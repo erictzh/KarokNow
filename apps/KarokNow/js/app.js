@@ -1,0 +1,617 @@
+/* app.js: connects the parts. Playback control, the source switcher, adding songs,
+   settings, export/import, clipboard check and ?add= links. */
+(function () {
+    "use strict";
+    const KN = window.KN;
+    const $ = (id) => document.getElementById(id);
+
+    const UP_NEXT_MS = 3000;
+    const SKIP_ERRORS = new Set([2, 5, 100, 101, 150]); // bad ID, HTML5 error, removed/private, embedding not allowed
+
+    const state = KN.storage.load();
+    const S = state.settings;
+    const save = () => KN.storage.save(state);
+
+    /* What is playing: the playlist it came from and the song's video ID. */
+    let playing = { plId: null, songId: null };
+    let upNextTimer = null;
+    let upNext = null;      // { plId, id } while "Up next" shows
+
+    /* ---- Small helpers ---- */
+    let toastTimer = null;
+    function toast(msg) {
+        const t = $("kn-toast");
+        t.textContent = msg;
+        t.classList.add("is-on");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("is-on"), 3200);
+    }
+    function msg(el, text, warn) {
+        el.textContent = text || "";
+        el.classList.toggle("is-warn", !!warn);
+    }
+    function playingList() { return KN.playlist.find(playing.plId); }
+    function playingSong() { return KN.playlist.byId(playingList(), playing.songId); }
+
+    /* ---- Drawing ---- */
+    function renderAll() {
+        renderSource();
+        renderPlaylistSelect();
+        renderSongs();
+        renderNow();
+        renderModes();
+    }
+
+    function renderSource() {
+        const local = S.source === "local";
+        $("kn-src-local").setAttribute("aria-selected", String(local));
+        $("kn-src-youtube").setAttribute("aria-selected", String(!local));
+        $("kn-add-local").hidden = !local;
+        $("kn-add-youtube").hidden = local;
+        const pl = KN.playlist.current();
+        const yt = !local && pl && pl.source === "youtube";
+        $("kn-ytpl-reload").disabled = !yt;
+        $("kn-ytpl-import").disabled = !(yt && pl.songs.length);
+        if (yt && !$("kn-ytpl-link").value) $("kn-ytpl-link").value = "https://www.youtube.com/playlist?list=" + pl.youtubePlaylistId;
+    }
+
+    function renderPlaylistSelect() {
+        const sel = $("kn-pl-select");
+        sel.textContent = "";
+        const lists = state.playlists.filter((p) => p.source === S.source);
+        for (const p of lists) {
+            const o = document.createElement("option");
+            o.value = p.id;
+            o.textContent = p.name + " (" + p.songs.length + ")";
+            sel.appendChild(o);
+        }
+        if (!lists.length) {
+            const o = document.createElement("option");
+            o.textContent = "No YouTube playlists yet";
+            o.value = "";
+            sel.appendChild(o);
+        }
+        const cur = KN.playlist.current();
+        sel.value = cur && cur.source === S.source ? cur.id : "";
+        sel.disabled = !lists.length;
+        $("kn-pl-new").hidden = S.source !== "local";
+        $("kn-pl-rename").disabled = !cur || cur.source !== S.source;
+        $("kn-pl-delete").disabled = !cur || cur.source !== S.source;
+    }
+
+    function renderSongs() {
+        const cur = KN.playlist.current();
+        const view = cur && cur.source === S.source ? cur : null;
+        // Show the "nothing yet" hint when the YouTube tab has no playlist.
+        if (!view) {
+            $("kn-songs").textContent = "";
+            const li = document.createElement("li");
+            li.className = "kn-empty-list";
+            li.textContent = "Paste a YouTube playlist link above and press Load.";
+            $("kn-songs").appendChild(li);
+            $("kn-count").textContent = "";
+            return;
+        }
+        KN.playlist.render($("kn-songs"), {
+            currentId: playing.plId === view.id ? playing.songId : null,
+            onPlay: (id) => playSong(view.id, id),
+            onRemove: (id) => KN.playlist.removeSong(view, id),
+            onReorder: (from, to) => KN.playlist.moveSong(view, from, to),
+        });
+        const bad = view.songs.filter((s) => s.status === "unplayable").length;
+        $("kn-count").textContent = view.songs.length
+            ? view.songs.length + (view.songs.length === 1 ? " song" : " songs") + (bad ? ", " + bad + " can't be played" : "")
+            : "";
+    }
+
+    function renderNow() {
+        const s = playingSong();
+        $("kn-now-title").textContent = s ? KN.playlist.songLabel(s) : "Nothing yet";
+        const st = KN.player.state();
+        const isPlaying = st === KN.player.STATE.PLAYING || st === KN.player.STATE.BUFFERING;
+        $("kn-play").innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
+        $("kn-play").title = isPlaying ? "Pause" : "Play";
+        $("kn-play").setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+    }
+
+    function renderModes() {
+        $("kn-shuffle").setAttribute("aria-pressed", String(!!S.shuffle));
+        $("kn-repeat").textContent = "Repeat: " + { off: "off", one: "this song", all: "all" }[S.repeat];
+        $("kn-repeat").classList.toggle("is-choice", S.repeat !== "off");
+    }
+
+    /* ---- Playback ---- */
+    function showEmpty(big, small) {
+        $("kn-empty").hidden = false;
+        $("kn-empty").querySelector(".kn-overlay-big").textContent = big;
+        $("kn-empty").querySelector(".kn-overlay-small").textContent = small || "";
+    }
+
+    function cancelUpNext() {
+        clearTimeout(upNextTimer);
+        upNextTimer = null;
+        upNext = null;
+        $("kn-upnext").hidden = true;
+    }
+
+    function playSong(plId, songId) {
+        cancelUpNext();
+        const pl = KN.playlist.find(plId);
+        const s = KN.playlist.byId(pl, songId);
+        if (!s) return;
+        playing = { plId, songId };
+        KN.playlist.pushHistory(songId);
+        $("kn-empty").hidden = true;
+        KN.player.play(songId);
+        renderSongs();
+        renderNow();
+    }
+
+    function stopAtEnd() {
+        cancelUpNext();
+        KN.player.stop();
+        playing = { plId: playing.plId, songId: null };
+        renderSongs();
+        showEmpty("That's the end of the playlist", "Press play to start again, or pick a song.");
+        renderNow();
+    }
+
+    /* auto: the song ended (or failed) by itself. */
+    function goNext(auto) {
+        const pl = playingList() || KN.playlist.current();
+        if (!pl) return;
+        const next = KN.playlist.nextSong(pl, playing.songId, auto);
+        if (!next) return stopAtEnd();
+        if (auto && next.id === playing.songId) { KN.player.restart(); return; }
+        if (!auto) return playSong(pl.id, next.id);
+        // Between songs: show "Up next" for a moment.
+        $("kn-upnext-title").textContent = KN.playlist.songLabel(next);
+        $("kn-upnext").hidden = false;
+        clearTimeout(upNextTimer);
+        upNext = { plId: pl.id, id: next.id };
+        upNextTimer = setTimeout(() => playSong(pl.id, next.id), UP_NEXT_MS);
+    }
+
+    function goPrev() {
+        const pl = playingList();
+        if (!pl) return;
+        const prev = KN.playlist.prevSong(pl, playing.songId);
+        if (prev) playSong(pl.id, prev.id); else KN.player.restart();
+    }
+
+    function playFirst() {
+        const pl = KN.playlist.current();
+        const view = pl && pl.source === S.source ? pl : null;
+        const first = view && view.songs.find((s) => s.status !== "unplayable");
+        if (first) playSong(view.id, first.id);
+        else toast("Add a song first.");
+    }
+
+    KN.player.on("state", (st) => {
+        const P = KN.player.STATE;
+        if (st === P.PLAYING) {
+            const d = KN.player.videoData();
+            const pl = playingList();
+            if (pl && d && d.video_id === playing.songId) KN.playlist.learnTitle(pl, playing.songId, d);
+        }
+        if (st === P.ENDED) goNext(true);
+        renderNow();
+    });
+
+    KN.player.on("error", (code) => {
+        const pl = playingList();
+        const s = playingSong();
+        if (!pl || !s) return;
+        if (SKIP_ERRORS.has(code)) {
+            KN.playlist.markUnplayable(pl, s.id);
+            toast("Skipped \"" + KN.playlist.songLabel(s) + "\": it can't be played here.");
+            setTimeout(() => goNext(true), 1200);
+        } else {
+            toast("YouTube couldn't play this song (error " + code + ").");
+        }
+    });
+
+    function wirePlayer() {
+        $("kn-play").addEventListener("click", () => {
+            const st = KN.player.state();
+            const P = KN.player.STATE;
+            if (upNext) { const n = upNext; cancelUpNext(); playSong(n.plId, n.id); }
+            else if (st === P.PLAYING || st === P.BUFFERING) KN.player.pause();
+            else if (playingSong() && (st === P.PAUSED || st === P.CUED)) KN.player.resume();
+            else if (playingSong()) playSong(playing.plId, playing.songId);
+            else playFirst();
+        });
+        $("kn-next").addEventListener("click", () => {
+            if (upNext) { const n = upNext; cancelUpNext(); return playSong(n.plId, n.id); }
+            if (playing.songId) goNext(false); else playFirst();
+        });
+        $("kn-prev").addEventListener("click", goPrev);
+        $("kn-restart").addEventListener("click", () => { if (playing.songId) KN.player.restart(); });
+        $("kn-shuffle").addEventListener("click", () => { S.shuffle = !S.shuffle; save(); renderModes(); });
+        $("kn-repeat").addEventListener("click", () => {
+            S.repeat = { off: "all", all: "one", one: "off" }[S.repeat] || "off";
+            save();
+            renderModes();
+        });
+        $("kn-fullscreen").addEventListener("click", () => {
+            const el = $("kn-stage");
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            } else {
+                const req = el.requestFullscreen || el.webkitRequestFullscreen;
+                if (req) req.call(el); else toast("This browser can't go full screen here.");
+            }
+        });
+    }
+
+    /* ---- Source switcher and playlists ---- */
+    function setSource(src) {
+        S.source = src;
+        const cur = KN.playlist.current();
+        if (!cur || cur.source !== src) {
+            const first = state.playlists.find((p) => p.source === src);
+            S.currentPlaylistId = first ? first.id : S.currentPlaylistId;
+        }
+        save();
+        renderAll();
+    }
+
+    let deleteArmed = null;
+    function wirePlaylists() {
+        $("kn-src-local").addEventListener("click", () => setSource("local"));
+        $("kn-src-youtube").addEventListener("click", () => setSource("youtube"));
+        $("kn-pl-select").addEventListener("change", (e) => {
+            if (!e.target.value) return;
+            S.currentPlaylistId = e.target.value;
+            save();
+            $("kn-ytpl-link").value = "";
+            renderAll();
+        });
+        $("kn-pl-new").addEventListener("click", () => {
+            const name = prompt("Name of the new playlist:", "New playlist");
+            if (name === null) return;
+            KN.playlist.create(name.trim() || "New playlist", "local");
+        });
+        $("kn-pl-rename").addEventListener("click", () => {
+            const pl = KN.playlist.current();
+            if (!pl) return;
+            const name = prompt("New name:", pl.name);
+            if (name !== null) KN.playlist.rename(pl, name);
+        });
+        // Deleting asks for a second click on the same button.
+        $("kn-pl-delete").addEventListener("click", () => {
+            const pl = KN.playlist.current();
+            if (!pl) return;
+            const btn = $("kn-pl-delete");
+            if (deleteArmed !== pl.id) {
+                deleteArmed = pl.id;
+                btn.textContent = "Click again to delete";
+                btn.classList.add("is-choice");
+                setTimeout(() => { deleteArmed = null; btn.textContent = "Delete"; btn.classList.remove("is-choice"); }, 4000);
+                return;
+            }
+            deleteArmed = null;
+            btn.textContent = "Delete";
+            btn.classList.remove("is-choice");
+            if (playing.plId === pl.id) { KN.player.stop(); playing = { plId: null, songId: null }; showEmpty("Add a song to start", "Paste a YouTube karaoke link under \"Add songs\"."); }
+            KN.playlist.remove(pl);
+            toast("Deleted \"" + pl.name + "\".");
+        });
+
+        // YouTube playlist source
+        const ytMsg = $("kn-ytpl-msg");
+        const ytDefault = ytMsg.textContent;
+        async function loadYt(listId, existing) {
+            msg(ytMsg, "Loading the playlist from YouTube…");
+            $("kn-ytpl-load").disabled = true;
+            try {
+                const pl = await KN.playlist.loadYouTube(listId, existing);
+                msg(ytMsg, "Loaded " + pl.songs.length + " songs. " + ytDefault);
+            } catch (e) {
+                msg(ytMsg, e.message, true);
+            } finally {
+                $("kn-ytpl-load").disabled = false;
+            }
+        }
+        const doLoad = () => {
+            const id = KN.sources.playlistIdFrom($("kn-ytpl-link").value);
+            if (!id) return msg(ytMsg, "That doesn't look like a YouTube playlist link. It should contain \"list=\".", true);
+            loadYt(id, null);
+        };
+        $("kn-ytpl-load").addEventListener("click", doLoad);
+        $("kn-ytpl-link").addEventListener("keydown", (e) => { if (e.key === "Enter") doLoad(); });
+        $("kn-ytpl-reload").addEventListener("click", () => {
+            const pl = KN.playlist.current();
+            if (pl && pl.source === "youtube") loadYt(pl.youtubePlaylistId, pl);
+        });
+        $("kn-ytpl-import").addEventListener("click", () => {
+            const pl = KN.playlist.current();
+            if (!pl || pl.source !== "youtube") return;
+            const copy = KN.playlist.importToLocal(pl);
+            toast("Copied into \"" + copy.name + "\". You can now reorder and remove songs.");
+        });
+    }
+
+    /* ---- Adding songs ---- */
+    function addIds(ids, where) {
+        const pl = where || KN.playlist.localTarget();
+        const res = KN.playlist.addSongs(pl, ids);
+        if (S.source !== "local" || KN.playlist.current() !== pl) {
+            S.source = "local";
+            S.currentPlaylistId = pl.id;
+            save();
+            renderAll();
+        }
+        return { pl, ...res };
+    }
+
+    function describeAdd(res) {
+        const parts = [];
+        if (res.added.length) parts.push("Added " + res.added.length + (res.added.length === 1 ? " song" : " songs") + " to \"" + res.pl.name + "\".");
+        if (res.dupes.length) parts.push(res.dupes.length === 1 ? "1 was already in the list." : res.dupes.length + " were already in the list.");
+        return parts.join(" ");
+    }
+
+    function wireAdding() {
+        const addMsg = $("kn-add-msg");
+        const doPaste = () => {
+            const text = $("kn-paste").value;
+            const ids = KN.sources.videoIdsFrom(text);
+            if (!ids.length) {
+                if (KN.sources.playlistIdFrom(text)) return msg(addMsg, "That's a playlist link. Use the YouTube playlist tab above to load it.", true);
+                return msg(addMsg, text.trim() ? "That doesn't look like a YouTube video link." : "Paste a YouTube link first.", true);
+            }
+            const res = addIds(ids, KN.playlist.current() && KN.playlist.current().source === "local" ? KN.playlist.current() : null);
+            msg(addMsg, describeAdd(res), !res.added.length);
+            if (res.added.length) $("kn-paste").value = "";
+        };
+        $("kn-paste-add").addEventListener("click", doPaste);
+        $("kn-paste").addEventListener("keydown", (e) => { if (e.key === "Enter") doPaste(); });
+
+        // Search: on YouTube in a new tab, or inside the app with an API key.
+        $("kn-search-yt").addEventListener("click", () => {
+            const q = $("kn-search").value.trim();
+            if (!q) return msg($("kn-search-msg"), "Type a song or singer first.", true);
+            msg($("kn-search-msg"), "Copy the link of the video you want, then come back and paste it above.");
+            window.open(KN.search.youtubeResultsUrl(q, S), "_blank", "noopener");
+        });
+        $("kn-search-in-app").addEventListener("click", runSearch);
+        $("kn-search").addEventListener("keydown", (e) => {
+            if (e.key !== "Enter") return;
+            if (S.searchMode === "api") runSearch(); else $("kn-search-yt").click();
+        });
+    }
+
+    let searching = false;
+    async function runSearch() {
+        const q = $("kn-search").value.trim();
+        const m = $("kn-search-msg");
+        if (!q) return msg(m, "Type a song or singer first.", true);
+        if (searching) return;
+        searching = true;
+        $("kn-search-in-app").disabled = true;
+        msg(m, "Searching…");
+        try {
+            const results = await KN.search.search(q, S);
+            showResults(results);
+            msg(m, results.length ? "Tap a song to add it." : "Nothing found. Try other words, or Search on YouTube.");
+        } catch (e) {
+            showResults([]);
+            msg(m, e.message, true);
+        } finally {
+            searching = false;
+            $("kn-search-in-app").disabled = false;
+        }
+    }
+
+    function showResults(results) {
+        const box = $("kn-results");
+        box.textContent = "";
+        for (const r of results) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "kn-result";
+            const img = document.createElement("img");
+            img.src = KN.sources.thumbUrl(r.id);
+            img.alt = "";
+            img.loading = "lazy";
+            img.onerror = () => { img.style.visibility = "hidden"; };
+            const text = document.createElement("div");
+            text.className = "kn-song-text";
+            const t = document.createElement("div");
+            t.className = "kn-song-title";
+            t.textContent = r.title;
+            const c = document.createElement("div");
+            c.className = "kn-song-channel";
+            c.textContent = [r.channel, r.length].filter(Boolean).join(" · ");
+            text.append(t, c);
+            b.append(img, text);
+            b.addEventListener("click", () => {
+                const pl = KN.playlist.current() && KN.playlist.current().source === "local" ? KN.playlist.current() : null;
+                const target = pl || KN.playlist.localTarget();
+                const res = KN.playlist.addSongs(target, [r.id], { [r.id]: r });
+                msg($("kn-add-msg"), describeAdd({ pl: target, ...res }), !res.added.length);
+                if (res.added.length) b.disabled = true;
+            });
+            box.appendChild(b);
+        }
+    }
+
+    /* ---- Clipboard check ---- */
+    let lastOffered = null;
+    let clipOfferId = null;
+
+    async function checkClipboard() {
+        if (!S.clipboardCheck || document.visibilityState !== "visible") return;
+        const text = await KN.sources.readClipboard();
+        const id = KN.sources.videoIdFrom(text);
+        if (!id || id === lastOffered) return;
+        const target = KN.playlist.localTarget();
+        if (target.songs.some((s) => s.id === id)) return;
+        lastOffered = id;
+        clipOfferId = id;
+        $("kn-clip-text").textContent = "Add the song you copied?";
+        $("kn-clip").hidden = false;
+        if (S.source !== "local") setSource("local");
+        const info = await KN.sources.lookup(id);
+        if (clipOfferId === id && info.title) $("kn-clip-text").textContent = "Add \"" + info.title + "\"?";
+    }
+
+    function wireClipboard() {
+        window.addEventListener("focus", () => setTimeout(checkClipboard, 150));
+        document.addEventListener("visibilitychange", () => setTimeout(checkClipboard, 150));
+        $("kn-clip-add").addEventListener("click", () => {
+            if (!clipOfferId) return;
+            const res = addIds([clipOfferId]);
+            msg($("kn-add-msg"), describeAdd(res));
+            clipOfferId = null;
+            $("kn-clip").hidden = true;
+        });
+        $("kn-clip-no").addEventListener("click", () => { clipOfferId = null; $("kn-clip").hidden = true; });
+    }
+
+    async function renderClipStatus() {
+        const st = await KN.sources.clipboardPermission();
+        const el = $("kn-clip-status");
+        if (!S.clipboardCheck) return msg(el, "");
+        if (st === "denied") msg(el, "The browser blocked reading the clipboard. Allow it in the site settings, or paste links by hand.", true);
+        else if (st === "unsupported") msg(el, "This browser may only let KarokNow read the clipboard right after a tap, so the offer may not appear. Pasting always works.");
+        else msg(el, "");
+    }
+
+    /* ---- Settings ---- */
+    function openSettings() {
+        $("kn-overlay").hidden = false;
+        $("kn-settings").hidden = false;
+        document.querySelectorAll('input[name="kn-search-mode"]').forEach((r) => { r.checked = r.value === S.searchMode; });
+        $("kn-api-key").value = S.apiKey || "";
+        $("kn-api-key").disabled = S.searchMode !== "api";
+        $("kn-add-karaoke").checked = !!S.addKaraokeToSearch;
+        $("kn-clip-toggle").checked = !!S.clipboardCheck;
+        $("kn-import-choice").hidden = true;
+        msg($("kn-import-msg"), "");
+        renderClipStatus();
+        $("kn-settings-close").focus();
+    }
+    function closeSettings() {
+        $("kn-overlay").hidden = true;
+        $("kn-settings").hidden = true;
+        $("kn-settings-btn").focus();
+    }
+    function applySearchMode() {
+        $("kn-search-in-app").hidden = S.searchMode !== "api";
+        if (S.searchMode !== "api") $("kn-results").textContent = "";
+    }
+
+    let pendingImport = null;
+    function wireSettings() {
+        $("kn-settings-btn").addEventListener("click", openSettings);
+        $("kn-settings-close").addEventListener("click", closeSettings);
+        $("kn-overlay").addEventListener("click", closeSettings);
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("kn-settings").hidden) closeSettings(); });
+
+        document.querySelectorAll('input[name="kn-search-mode"]').forEach((r) =>
+            r.addEventListener("change", () => {
+                S.searchMode = r.value;
+                $("kn-api-key").disabled = S.searchMode !== "api";
+                save();
+                applySearchMode();
+            })
+        );
+        $("kn-api-key").addEventListener("input", (e) => { S.apiKey = e.target.value.trim(); save(); });
+        $("kn-add-karaoke").addEventListener("change", (e) => { S.addKaraokeToSearch = e.target.checked; save(); });
+        $("kn-clip-toggle").addEventListener("change", async (e) => {
+            S.clipboardCheck = e.target.checked;
+            save();
+            if (S.clipboardCheck) await KN.sources.readClipboard(); // asks for permission now, while there is a click
+            renderClipStatus();
+        });
+
+        // Bookmarklet: points at this page's address.
+        const appUrl = location.origin + location.pathname;
+        $("kn-bookmarklet").href = KN.sources.bookmarkletHref(appUrl);
+        $("kn-bookmarklet").addEventListener("click", (e) => { e.preventDefault(); toast("Drag this button to your bookmarks bar instead of clicking it."); });
+
+        // Export / import
+        $("kn-export").addEventListener("click", () => KN.storage.exportFile(state));
+        $("kn-import").addEventListener("click", () => $("kn-import-file").click());
+        $("kn-import-file").addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            e.target.value = "";
+            if (!file) return;
+            try {
+                pendingImport = KN.storage.parseImport(await file.text());
+                const n = pendingImport.length;
+                const songs = pendingImport.reduce((a, p) => a + p.songs.length, 0);
+                $("kn-import-text").textContent = "This file has " + n + (n === 1 ? " playlist" : " playlists") + " with " + songs + " songs.";
+                $("kn-import-choice").hidden = false;
+                $("kn-import-replace").textContent = "Replace all my playlists";
+                msg($("kn-import-msg"), "");
+            } catch (err) {
+                pendingImport = null;
+                $("kn-import-choice").hidden = true;
+                msg($("kn-import-msg"), err.message, true);
+            }
+        });
+        $("kn-import-merge").addEventListener("click", () => {
+            if (!pendingImport) return;
+            const r = KN.storage.mergePlaylists(state.playlists, pendingImport);
+            state.playlists = r.playlists;
+            finishImport("Added " + r.added + " new playlists and " + r.songsAdded + " songs to existing ones.");
+        });
+        $("kn-import-replace").addEventListener("click", () => {
+            if (!pendingImport) return;
+            const b = $("kn-import-replace");
+            if (b.textContent !== "Click again to replace") { b.textContent = "Click again to replace"; return; }
+            state.playlists = pendingImport;
+            finishImport("Your playlists were replaced with the ones in the file.");
+        });
+    }
+
+    function finishImport(text) {
+        pendingImport = null;
+        $("kn-import-choice").hidden = true;
+        KN.playlist.init(state, onStateChange);
+        if (!KN.playlist.find(playing.plId)) playing = { plId: null, songId: null };
+        const cur = KN.playlist.current();
+        if (cur) S.source = cur.source;
+        save();
+        renderAll();
+        msg($("kn-import-msg"), text);
+    }
+
+    function onStateChange() {
+        renderPlaylistSelect();
+        renderSongs();
+        renderSource();
+        renderNow();
+    }
+
+    /* ---- Start ---- */
+    function start() {
+        window.name = "karoknow"; // so the bookmarklet reuses this tab
+        if (location.protocol === "file:") $("kn-file-warning").hidden = false;
+
+        KN.playlist.init(state, onStateChange);
+        KN.layout.init(S, save);
+        wirePlayer();
+        wirePlaylists();
+        wireAdding();
+        wireClipboard();
+        wireSettings();
+        applySearchMode();
+
+        const fromLink = KN.sources.takeAddParam();
+        if (fromLink.length) {
+            const res = addIds(fromLink);
+            toast(describeAdd(res) || "That song is already in the list.");
+        }
+
+        renderAll();
+        KN.playlist.fillMissing();
+
+        KN.player.init("kn-player").catch((e) => showEmpty("YouTube isn't reachable", e.message));
+    }
+
+    start();
+})();
