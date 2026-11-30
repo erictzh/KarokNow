@@ -441,7 +441,7 @@
     /* One plain line in the corner: what this screen is doing. */
     function note(text) {
         const el = $("g-screen-note");
-        if (el) el.textContent = text;
+        if (el) el.textContent = text + " · build " + (KN.BUILD || "?");
     }
 
     function showScreenView() {
