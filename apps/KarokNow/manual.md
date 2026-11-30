@@ -225,6 +225,9 @@ To make sure a device has the newest version, open **Settings** and, at the very
 **"This page was opened from a file on your computer…"**
 You opened the downloaded files. You don't need to: the download is only for the helper. Use https://erictzh.github.io/KarokNow/.
 
+**"The helper didn't answer" (or "Looking for the helper…" and nothing happens)**
+On a phone or tablet, Android freezes or stops Termux when it's in the background, so the helper stops answering even though the page still opens. Open Termux and check it says "KarokNow helper is running"; if not, type `karok`. To keep it alive: in Termux's notification tap **Acquire wakelock**; set Termux's battery use to **No restrictions**; in **Developer options** turn on **Disable child process restrictions** and turn off **Suspend execution for cached apps** (if your phone has them); and lock Termux in the recent apps screen. If Android still stops it, run the helper on a computer instead.
+
 **"Couldn't reach the helper from this web page"**
 You're on the github.io site, and browsers often stop a website from reaching a program on the same device (or ask permission first), even when the helper is running. Open KarokNow **from the helper** instead: `http://localhost:8787/apps/KarokNow/` on the device running the helper, or the address the helper printed (for example `http://10.253.85.134:8787`) on other devices. There it finds the helper by itself. Settings has an **Open KarokNow from the helper** button for this.
 

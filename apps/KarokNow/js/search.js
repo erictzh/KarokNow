@@ -156,16 +156,26 @@
         return results;
     }
 
-    /* Is the helper there? Resolves to true or false. */
+    /* Is the helper there? Resolves to true or false. When false, KN.search.helperProblem says why:
+       "silent" (nothing answered within 4 seconds: stopped or frozen) or "refused" (nothing is listening). */
+    let helperProblem = "";
     async function checkHelper(settings) {
+        const ctrl = new AbortController();
+        let timedOut = false;
+        const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, 4000);
         try {
-            const r = await fetch(helperAddress(settings) + "/health", { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
+            const r = await fetch(helperAddress(settings) + "/health", { signal: ctrl.signal, cache: "no-store" });
             const d = await r.json();
-            return !!(d && d.ok && d.app === "karoknow-helper");
+            const ok = !!(d && d.ok && d.app === "karoknow-helper");
+            helperProblem = ok ? "" : "refused";
+            return ok;
         } catch (e) {
+            helperProblem = timedOut ? "silent" : "refused";
             return false;
+        } finally {
+            clearTimeout(timer);
         }
     }
 
-    KN.search = { search, youtubeResultsUrl, fullQuery, waitInfo, checkHelper, helperAddress, CONFIG };
+    KN.search = { search, youtubeResultsUrl, fullQuery, waitInfo, checkHelper, helperAddress, CONFIG, get helperProblem() { return helperProblem; } };
 })();

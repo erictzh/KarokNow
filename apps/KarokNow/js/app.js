@@ -597,12 +597,14 @@
 
     async function checkHelperNow() {
         const el = $("kn-helper-status");
-        msg(el, "Looking for the helper…");
+        msg(el, "Looking for the helper… (up to 4 seconds)");
         const ok = await KN.search.checkHelper(S);
         const link = $("kn-helper-open");
         link.hidden = true;
         if (ok) return msg(el, "Found the helper at " + KN.search.helperAddress(S) + ".");
-        if (location.protocol === "https:") {
+        if (KN.search.helperProblem === "silent") {
+            msg(el, "The helper didn't answer. It may have been stopped or frozen by Android. Open Termux: if it doesn't say \"KarokNow helper is running\", type karok. Keep Termux's wakelock on and its battery use unrestricted (see the manual).", true);
+        } else if (location.protocol === "https:") {
             // On the published site, browsers often block (or ask permission for) a page reaching a program on this device,
             // so the reliable way is to open KarokNow from the helper itself.
             const addr = KN.search.helperAddress(S);
