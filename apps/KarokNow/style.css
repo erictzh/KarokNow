@@ -503,3 +503,17 @@ body.kn-remote #kn-room-btn { display: none; }
 }
 .kn-manual-link:hover { background: var(--ui-bg); }
 .kn-about a { color: var(--ui-accent-text); }
+.kn-about { gap: 6px; }
+.kn-refresh-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kn-linkbtn {
+    background: none;
+    border: 0;
+    padding: 0;
+    min-height: 0;
+    font-size: 11px;
+    color: var(--ui-fg-muted);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.kn-linkbtn:hover { color: var(--ui-fg); background: none; }
+#kn-update-note.is-new { color: var(--kn-warn); font-weight: 600; }

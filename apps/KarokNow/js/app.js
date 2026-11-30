@@ -603,7 +603,8 @@
 
     let pendingImport = null;
     function wireSettings() {
-        $("kn-settings-btn").addEventListener("click", openSettings);
+        $("kn-settings-btn").addEventListener("click", () => { openSettings(); checkForUpdate(); });
+        $("kn-deep-refresh").addEventListener("click", deepRefresh);
         $("kn-settings-close").addEventListener("click", closeSettings);
         $("kn-overlay").addEventListener("click", closeSettings);
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("kn-settings").hidden) closeSettings(); });
@@ -936,6 +937,51 @@
         $("kn-join-addr").addEventListener("change", (e) => { S.roomAddress = Number(e.target.value) || 0; save(); renderJoinDialog(); renderRoom(); });
         renderRoom();
         if (S.roomOpen) openRoom(false);
+    }
+
+    /* ---- Deep refresh: get the latest version ----
+       Throws away KarokNow's offline copy (service worker and its saved files), fetches every
+       file of this page fresh from the server, then reloads. localStorage (playlists and
+       settings) is not touched. */
+    async function deepRefresh() {
+        const btn = $("kn-deep-refresh");
+        btn.disabled = true;
+        btn.textContent = "Getting the latest version…";
+        try {
+            if ("serviceWorker" in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister()));
+            }
+            if (window.caches) {
+                const keys = await caches.keys();
+                await Promise.all(keys.filter((k) => k.startsWith("karoknow")).map((k) => caches.delete(k)));
+            }
+            const urls = new Set([location.pathname]);
+            document.querySelectorAll("script[src], link[rel=stylesheet], link[rel=manifest]").forEach((el) => {
+                const u = new URL(el.src || el.href, location.href);
+                if (u.origin === location.origin) urls.add(u.pathname);
+            });
+            ["guest.html", "guest.css", "js/guest.js", "manual.html", "manual.css", "manual.md", "sw.js"].forEach((f) => urls.add(new URL(f, location.href).pathname));
+            await Promise.all([...urls].map((u) => fetch(u, { cache: "reload" }).catch(() => {})));
+        } catch (e) { /* reload anyway */ }
+        location.reload();
+    }
+
+    /* Is a newer build on the server? Shown next to the button when Settings opens. */
+    async function checkForUpdate() {
+        const note = $("kn-update-note");
+        if (!location.protocol.startsWith("http")) return;
+        try {
+            const r = await fetch("js/build.js?check=" + Date.now(), { cache: "no-store" });
+            const m = /BUILD = "(\w+)"/.exec(await r.text());
+            if (m && KN.BUILD && m[1] !== KN.BUILD) {
+                note.textContent = "A newer version is ready (build " + m[1] + ").";
+                note.className = "is-new";
+            } else {
+                note.textContent = "";
+                note.className = "";
+            }
+        } catch (e) { /* offline */ }
     }
 
     /* ---- Start ---- */

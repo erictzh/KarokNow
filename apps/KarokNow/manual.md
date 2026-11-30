@@ -193,7 +193,9 @@ Use the same file to move playlists to another device.
 
 ## Build number
 
-The top bar (and the bottom of Settings) shows **build** and a short code. It changes whenever KarokNow is updated. If a device shows an older code than another, refresh the page once or twice.
+The top bar (and the bottom of Settings) shows **build** and a short code. It changes whenever KarokNow is updated.
+
+To make sure a device has the newest version, open **Settings** and, at the very bottom, press **Get the latest version**. It fetches every file fresh and reloads; your playlists and settings are kept. When a newer version is out, Settings says so next to that button.
 
 ## Problems and fixes
 
