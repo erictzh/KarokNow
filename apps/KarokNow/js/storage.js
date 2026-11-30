@@ -9,8 +9,9 @@
         split: 0.65,          // video share of the width (side by side)
         splitStacked: 0.5,    // video share of the height (stacked)
         addKaraokeToSearch: true,
-        searchMode: "off",    // "off" | "api"
+        searchMode: "off",    // "off" | "api" | "helper"
         apiKey: "",
+        helperUrl: "",        // empty: http://localhost:8787 (or the page's own address when opened from the helper)
         clipboardCheck: false,
         shuffle: false,
         repeat: "off",        // "off" | "one" | "all"

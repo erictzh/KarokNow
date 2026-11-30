@@ -25,7 +25,9 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
 | `apps/KarokNow/js/storage.js` | Saving in the browser, export and import |
 | `apps/KarokNow/js/app.js` | Connects the parts |
 | `apps/KarokNow/app-logo.png`, `app-desc.txt`, `readme.md` | For the ZineNow dashboard card |
+| `apps/KarokNow/manifest.webmanifest`, `sw.js`, `icons/` | Let it be installed as an app and appear in the Android Share menu |
 | `shared/styles/` | Copies of ZineNow's shared styles (colours, buttons, top bar, switches, scrollbars) |
+| `karoknow-helper/` | Optional program for your computer: search without an API key (see its README) |
 
 ## Adding it to ZineNow later
 
@@ -41,4 +43,6 @@ KarokNow has to be opened from a web address. YouTube's player won't play videos
 
 ## Not built yet
 
-From the brief's build phases: the optional helper server for searching without a key (phase 5, second half), the Android share menu (phase 6) and a phone remote.
+The phone remote (guests adding songs from their phones), which the brief lists as a "possibly" for later.
+
+If you add KarokNow to ZineNow, leave `karoknow-helper/` out: it isn't allowed by YouTube's rules, so it should stay personal.

@@ -25,9 +25,14 @@
     }
 
     /* Every video ID in a block of pasted text (links separated by spaces, commas or new lines). */
-    function videoIdsFrom(text) {
+    /* A bare 11-character code only counts when it's the whole text, since an ordinary
+       11-letter word ("Celebration") looks the same. linksOnly: never accept a bare code. */
+    function videoIdsFrom(text, linksOnly) {
         const ids = [];
-        for (const piece of String(text || "").split(/[\s,]+/)) {
+        const pieces = String(text || "").split(/[\s,]+/).filter(Boolean);
+        const bareOk = !linksOnly && pieces.length === 1;
+        for (const piece of pieces) {
+            if (!bareOk && ID_RE.test(piece)) continue;
             const id = videoIdFrom(piece);
             if (id && !ids.includes(id)) ids.push(id);
         }
@@ -99,15 +104,25 @@
         }
     }
 
-    /* ---- ?add=VIDEO_ID (from the bookmarklet) ---- */
-    function takeAddParam() {
+    /* ---- Links that open KarokNow with songs in the address ----
+       ?add=VIDEO_ID         from the bookmark button
+       ?text=...&url=...     from the Android Share menu (the YouTube app puts the link in "text")
+       Returns { ids: [video IDs], playlistId } and removes these from the address. */
+    function takeIncoming() {
         const params = new URLSearchParams(location.search);
-        const raw = params.get("add");
-        if (raw === null) return [];
-        params.delete("add");
+        const keys = ["add", "text", "url", "title"];
+        if (!keys.some((k) => params.has(k))) return { ids: [], playlistId: null };
+        const all = keys.map((k) => params.get(k) || "").join(" ");
+        const add = params.get("add") || "";
+        const shared = ["text", "url", "title"].map((k) => params.get(k) || "").join(" ");
+        for (const k of keys) params.delete(k);
         const q = params.toString();
         history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
-        return videoIdsFrom(raw);
+        const ids = videoIdsFrom(add);
+        for (const id of videoIdsFrom(shared, true)) if (!ids.includes(id)) ids.push(id);
+        let playlistId = null;
+        if (!ids.length) for (const piece of all.split(/\s+/)) { playlistId = playlistIdFrom(piece); if (playlistId) break; }
+        return { ids, playlistId, shared: true };
     }
 
     function bookmarkletHref(appUrl) {
@@ -118,5 +133,5 @@
         return "javascript:" + encodeURIComponent(code);
     }
 
-    KN.sources = { videoIdFrom, videoIdsFrom, playlistIdFrom, thumbUrl, watchUrl, lookup, playlistTitle, readClipboard, clipboardPermission, takeAddParam, bookmarkletHref };
+    KN.sources = { videoIdFrom, videoIdsFrom, playlistIdFrom, thumbUrl, watchUrl, lookup, playlistTitle, readClipboard, clipboardPermission, takeIncoming, bookmarkletHref };
 })();

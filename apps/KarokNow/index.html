@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#171312">
 <title>KarokNow</title>
 <link rel="icon" type="image/png" href="app-logo.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="../../shared/styles/tokens.css">
 <link rel="stylesheet" href="../../shared/styles/buttons.css">
 <link rel="stylesheet" href="../../shared/styles/topbar.css">
@@ -21,6 +23,7 @@
     <div class="topbar-subtitle kn-subtitle">Karaoke from YouTube</div>
   </div>
   <div class="topbar-actions">
+    <button type="button" id="kn-install" hidden>Install app</button>
     <button type="button" id="kn-settings-btn" aria-haspopup="dialog">Settings</button>
   </div>
 </header>
@@ -138,6 +141,13 @@
       <label class="kn-radio"><input type="radio" name="kn-search-mode" value="api"> With my YouTube API key</label>
       <input type="text" id="kn-api-key" placeholder="Paste your API key" autocomplete="off" spellcheck="false" aria-label="YouTube API key">
       <div class="kn-help">A free Google key allows about 100 searches a day. It is kept only in this browser. In Google Cloud, limit the key to this site's address so nobody else can use it.</div>
+      <label class="kn-radio"><input type="radio" name="kn-search-mode" value="helper"> With the KarokNow helper on my computer</label>
+      <div class="kn-paste-row">
+        <input type="text" id="kn-helper-url" placeholder="http://localhost:8787" autocomplete="off" spellcheck="false" aria-label="Helper address">
+        <button type="button" id="kn-helper-check">Check</button>
+      </div>
+      <div id="kn-helper-status" class="kn-help"></div>
+      <div class="kn-help">No key needed, but the helper has to be running on your computer. It searches slowly on purpose (one search every 10 seconds, a few hundred a day) and rests if YouTube complains. This way of searching isn't allowed by YouTube's rules, so keep it for yourself.</div>
       <label class="toggle-row kn-toggle">
         <span class="toggle-switch"><input type="checkbox" id="kn-add-karaoke"><span class="toggle-slider"></span></span>
         <span>Add "karaoke" to every search</span>

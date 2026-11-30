@@ -1,0 +1,36 @@
+/* KarokNow's service worker: lets the app be installed and open without a connection.
+   Always tries the network first, so an update shows up on the next load; the saved
+   copy is only used when there's no connection. YouTube itself still needs the internet. */
+const CACHE = "karoknow-v1";
+const SHELL = [
+    "./", "index.html", "style.css", "manifest.webmanifest", "app-logo.png",
+    "js/storage.js", "js/sources.js", "js/player.js", "js/playlist.js", "js/layout.js", "js/search.js", "js/app.js",
+    "../../shared/styles/tokens.css", "../../shared/styles/buttons.css", "../../shared/styles/topbar.css",
+    "../../shared/styles/scrollbars.css", "../../shared/styles/toggle.css",
+];
+
+self.addEventListener("install", (e) => {
+    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
+    self.skipWaiting();
+});
+
+self.addEventListener("activate", (e) => {
+    e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+    self.clients.claim();
+});
+
+self.addEventListener("fetch", (e) => {
+    const req = e.request;
+    const url = new URL(req.url);
+    if (req.method !== "GET" || url.origin !== self.location.origin) return;
+    // Pages opened with ?add= or a share use the same saved page.
+    const key = req.mode === "navigate" ? new Request(url.origin + url.pathname) : req;
+    e.respondWith(
+        fetch(req)
+            .then((res) => {
+                if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
+                return res;
+            })
+            .catch(() => caches.match(key, { ignoreSearch: true }).then((r) => r || Response.error()))
+    );
+});

@@ -378,8 +378,25 @@
         $("kn-search-in-app").addEventListener("click", runSearch);
         $("kn-search").addEventListener("keydown", (e) => {
             if (e.key !== "Enter") return;
-            if (S.searchMode === "api") runSearch(); else $("kn-search-yt").click();
+            if (S.searchMode !== "off") runSearch(); else $("kn-search-yt").click();
         });
+        setInterval(renderSearchButton, 1000);
+    }
+
+    /* The Search button counts down while the helper asks us to wait. */
+    function renderSearchButton() {
+        const b = $("kn-search-in-app");
+        if (S.searchMode === "off") return;
+        const w = KN.search.waitInfo(S);
+        if (searching) { b.textContent = "Searching…"; b.disabled = true; return; }
+        if (!w.seconds) { b.textContent = "Search"; b.disabled = false; return; }
+        b.disabled = true;
+        b.textContent = w.paused ? "Search resting (" + clock(w.seconds) + ")" : "Search (" + w.seconds + ")";
+    }
+    function clock(sec) {
+        if (sec < 60) return sec + "s";
+        const m = Math.floor(sec / 60), h = Math.floor(m / 60);
+        return h ? h + "h " + (m % 60) + "m" : m + "m";
     }
 
     let searching = false;
@@ -389,7 +406,7 @@
         if (!q) return msg(m, "Type a song or singer first.", true);
         if (searching) return;
         searching = true;
-        $("kn-search-in-app").disabled = true;
+        renderSearchButton();
         msg(m, "Searching…");
         try {
             const results = await KN.search.search(q, S);
@@ -400,7 +417,7 @@
             msg(m, e.message, true);
         } finally {
             searching = false;
-            $("kn-search-in-app").disabled = false;
+            renderSearchButton();
         }
     }
 
@@ -486,6 +503,12 @@
         document.querySelectorAll('input[name="kn-search-mode"]').forEach((r) => { r.checked = r.value === S.searchMode; });
         $("kn-api-key").value = S.apiKey || "";
         $("kn-api-key").disabled = S.searchMode !== "api";
+        $("kn-helper-url").value = S.helperUrl || "";
+        $("kn-helper-url").placeholder = KN.search.helperAddress({ helperUrl: "" });
+        $("kn-helper-url").disabled = S.searchMode !== "helper";
+        $("kn-helper-check").disabled = S.searchMode !== "helper";
+        msg($("kn-helper-status"), "");
+        if (S.searchMode === "helper") checkHelperNow();
         $("kn-add-karaoke").checked = !!S.addKaraokeToSearch;
         $("kn-clip-toggle").checked = !!S.clipboardCheck;
         $("kn-import-choice").hidden = true;
@@ -499,8 +522,17 @@
         $("kn-settings-btn").focus();
     }
     function applySearchMode() {
-        $("kn-search-in-app").hidden = S.searchMode !== "api";
-        if (S.searchMode !== "api") $("kn-results").textContent = "";
+        $("kn-search-in-app").hidden = S.searchMode === "off";
+        if (S.searchMode === "off") $("kn-results").textContent = "";
+        renderSearchButton();
+    }
+
+    async function checkHelperNow() {
+        const el = $("kn-helper-status");
+        msg(el, "Looking for the helper…");
+        const ok = await KN.search.checkHelper(S);
+        if (ok) msg(el, "Found the helper at " + KN.search.helperAddress(S) + ".");
+        else msg(el, "Couldn't find the helper at " + KN.search.helperAddress(S) + ". Start it on your computer (see the readme), then press Check.", true);
     }
 
     let pendingImport = null;
@@ -514,11 +546,17 @@
             r.addEventListener("change", () => {
                 S.searchMode = r.value;
                 $("kn-api-key").disabled = S.searchMode !== "api";
+                $("kn-helper-url").disabled = S.searchMode !== "helper";
+                $("kn-helper-check").disabled = S.searchMode !== "helper";
+                msg($("kn-helper-status"), "");
+                if (S.searchMode === "helper") checkHelperNow();
                 save();
                 applySearchMode();
             })
         );
         $("kn-api-key").addEventListener("input", (e) => { S.apiKey = e.target.value.trim(); save(); });
+        $("kn-helper-url").addEventListener("change", (e) => { S.helperUrl = e.target.value.trim(); save(); checkHelperNow(); });
+        $("kn-helper-check").addEventListener("click", checkHelperNow);
         $("kn-add-karaoke").addEventListener("change", (e) => { S.addKaraokeToSearch = e.target.checked; save(); });
         $("kn-clip-toggle").addEventListener("change", async (e) => {
             S.clipboardCheck = e.target.checked;
@@ -587,6 +625,27 @@
         renderNow();
     }
 
+    /* ---- Install as an app (adds it to the Android Share menu too) ---- */
+    function wireInstall() {
+        if (location.protocol.startsWith("http") && "serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js").catch(() => {});
+        }
+        let promptEvent = null;
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            promptEvent = e;
+            $("kn-install").hidden = false;
+        });
+        window.addEventListener("appinstalled", () => { $("kn-install").hidden = true; toast("KarokNow is installed. It now shows in the Share menu."); });
+        $("kn-install").addEventListener("click", async () => {
+            if (!promptEvent) return;
+            promptEvent.prompt();
+            await promptEvent.userChoice.catch(() => {});
+            promptEvent = null;
+            $("kn-install").hidden = true;
+        });
+    }
+
     /* ---- Start ---- */
     function start() {
         window.name = "karoknow"; // so the bookmarklet reuses this tab
@@ -601,15 +660,22 @@
         wireSettings();
         applySearchMode();
 
-        const fromLink = KN.sources.takeAddParam();
-        if (fromLink.length) {
-            const res = addIds(fromLink);
+        const incoming = KN.sources.takeIncoming();
+        if (incoming.ids.length) {
+            const res = addIds(incoming.ids);
             toast(describeAdd(res) || "That song is already in the list.");
+        } else if (incoming.playlistId) {
+            setSource("youtube");
+            $("kn-ytpl-link").value = "https://www.youtube.com/playlist?list=" + incoming.playlistId;
+            toast("That's a playlist. Press Load to open it.");
+        } else if (incoming.shared) {
+            toast("No YouTube video link in what was shared.");
         }
 
         renderAll();
         KN.playlist.fillMissing();
 
+        wireInstall();
         KN.player.init("kn-player").catch((e) => showEmpty("YouTube isn't reachable", e.message));
     }
 

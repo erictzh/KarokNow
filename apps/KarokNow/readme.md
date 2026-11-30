@@ -11,7 +11,8 @@ KarokNow plays karaoke versions of songs (the singing already removed, the words
 - **Copied links:** turn on "Offer to add copied links" in Settings. When you come back after copying a link, KarokNow offers to add it.
 - **Bookmark button:** drag "+ KarokNow" from Settings to your bookmarks bar. On a YouTube video page, click it to add that song.
 - **YouTube playlist:** on the YouTube playlist tab, paste a playlist link and press Load. Press "Copy into a local playlist" if you want to reorder or remove songs.
-- **Search inside KarokNow (optional):** paste a free YouTube API key in Settings.
+- **Share menu (Android):** install KarokNow (the "Install app" button at the top, or "Add to Home screen" in Chrome's menu). Then in the YouTube app, tap Share on a video and choose KarokNow.
+- **Search inside KarokNow (optional):** in Settings, either paste a free YouTube API key, or run the KarokNow helper on your computer (no key needed; see `karoknow-helper/README.md`).
 
 ## Playing
 
