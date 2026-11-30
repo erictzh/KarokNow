@@ -446,7 +446,10 @@ body.kn-remote .kn-list-col { min-width: 0; border-left: 0; }
 }
 
 /* ---- Room ---- */
-.kn-song-by { color: var(--ui-accent); font-weight: 600; }
+.kn-song-by {
+    color: #c6d5ff;
+    font-weight: 600;
+}
 .kn-empty-join {
     display: flex;
     align-items: center;
