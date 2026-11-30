@@ -151,7 +151,7 @@
             const r = await fetch("/room/request", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: me.code, guest: me.id, name: me.name, ...body }),
+                body: JSON.stringify(Object.assign({ code: me.code, guest: me.id, name: me.name }, body)),
             });
             if (r.ok) return true;
             const d = await r.json().catch(() => ({}));
@@ -355,12 +355,46 @@
         $("g-unmute").textContent = muted ? "Unmute" : "Mute";
         $("g-unmute").classList.toggle("is-on", !muted);
         $("g-screen-status").textContent = room && room.hostOnline ? "Extra screen · following the main screen" : "Extra screen";
+        if (!room) note("Extra screen · connecting to the room…");
+        else if (!room.hostOnline) note("Connected to the room · waiting for the main screen");
+        else if (!playerReady) note("Connected · loading YouTube's player…");
+        else if (!sync || !sync.id) note("Connected · waiting for a song");
+        else note("Following the main screen · " + (KN.player.isMuted() ? "muted (tap the video, then Unmute)" : "sound on"));
+    }
+
+    /* The video box is the largest 16:9 box that fits the window, worked out here (not in CSS) so
+       it also works in old browsers. */
+    function fitVideo() {
+        const box = document.querySelector(".g-video");
+        if (!box) return;
+        const w = window.innerWidth || document.documentElement.clientWidth || 640;
+        const h = window.innerHeight || document.documentElement.clientHeight || 360;
+        let bw = w, bh = Math.round(w * 9 / 16);
+        if (bh > h) { bh = h; bw = Math.round(h * 16 / 9); }
+        box.style.width = bw + "px";
+        box.style.height = bh + "px";
+        const big = Math.max(18, Math.round(bw * 0.045)), small = Math.max(12, Math.round(bw * 0.02));
+        $("g-screen-big").style.fontSize = big + "px";
+        $("g-screen-small").style.fontSize = small + "px";
+    }
+    window.addEventListener("resize", fitVideo);
+    window.addEventListener("orientationchange", () => setTimeout(fitVideo, 200));
+
+    /* One plain line in the corner: what this screen is doing. */
+    function note(text) {
+        const el = $("g-screen-note");
+        if (el) el.textContent = text;
     }
 
     function showScreenView() {
         document.body.classList.add("g-screen-on");
         $("g-screen").hidden = false;
-        startPlayer().catch(() => { $("g-screen-big").textContent = "Couldn't load YouTube's player. Check the internet connection."; });
+        fitVideo();
+        note("Extra screen · connecting to the room…");
+        startPlayer().catch((e) => {
+            $("g-screen-big").textContent = "Couldn't load YouTube's player.";
+            note("YouTube's player didn't load: " + ((e && e.message) || "check the internet connection") + ". An old browser may not support it.");
+        });
         renderScreen();
         wakeBar();
         if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
@@ -390,6 +424,8 @@
         barTimer = setTimeout(() => $("g-screen-bar").classList.add("is-idle"), 4000);
     }
     ["pointermove", "pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (screenMode) wakeBar(); }));
+
+    window.addEventListener("error", (e) => { if (screenMode) note("Something went wrong on this screen: " + (e.message || "unknown error")); });
 
     /* ---- Start ---- */
     $("g-build").textContent = KN.BUILD || "?";

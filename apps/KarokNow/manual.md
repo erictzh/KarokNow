@@ -261,6 +261,9 @@ Termux's other packages are older than its new Node.js. Type `pkg upgrade`, answ
 **Search works on one device but not another (for example, on mobile data)**
 On the device running the helper, stop it and type `node ~/KarokNow/karoknow-helper/check-search.mjs` (on a computer: `node check-search.mjs` in the karoknow-helper folder). It does one test search and says in plain words what went wrong. YouTube often refuses this kind of search on mobile data, where many people share one internet address; home Wi-Fi usually works. Meanwhile, singers can use **Manual search**.
 
+**The extra screen (car, TV) is black**
+The line at the bottom left says what it's doing: connecting, waiting for the main screen, waiting for a song, or loading YouTube's player. If it says YouTube's player didn't load, or the page itself looks broken, the browser on that screen is probably too old (car screens and older TVs often have a very old Chrome). Update the browser from the device's app store if you can, or try another browser app. The extra screen needs the same internet that YouTube needs: the screen must be on a network with internet (for example, your phone's hotspot).
+
 **"Search resting"**
 YouTube complained, so the helper pauses searching (15 minutes, then longer if it happens again). Use **Search on YouTube** or paste links meanwhile.
 

@@ -44,7 +44,7 @@
             yt = new YT.Player(elementId, {
                 width: "100%",
                 height: "100%",
-                playerVars: { ...playerVars(), ...(opts && opts.muted ? { mute: 1 } : {}) },
+                playerVars: Object.assign({}, playerVars(), opts && opts.muted ? { mute: 1 } : {}),
                 events: {
                     onReady: () => {
                         ready = true;
@@ -101,7 +101,7 @@
                 p = new YT.Player(inner, {
                     width: 320,
                     height: 180,
-                    playerVars: { ...playerVars(), listType: "playlist", list: listId, autoplay: 0, mute: 1 },
+                    playerVars: Object.assign({}, playerVars(), { listType: "playlist", list: listId, autoplay: 0, mute: 1 }),
                     events: {
                         onReady: () => {
                             const tick = () => {
