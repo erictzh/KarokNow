@@ -22,7 +22,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         hostKey: null,     // secret the host chose; stops a guest from taking over the screen
         host: null,        // the host's live connection
         state: null,       // last thing the host published (now playing, up next...)
-        guests: new Map(), // guest id -> { res, name }
+        guests: new Map(), // guest id -> { res, name, screen } (screen: an extra screen showing the video)
+        lastSync: null,    // { data, at }: where the main screen was in the song, and when we heard
         lastRequest: new Map(),
     };
 
@@ -51,7 +52,18 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         for (const g of room.guests.values()) push(g.res, "state", st);
     }
     function tellHostGuests() {
-        push(room.host, "guests", { count: room.guests.size, names: [...room.guests.values()].map((g) => g.name).filter(Boolean) });
+        const all = [...room.guests.values()];
+        const singers = all.filter((g) => !g.screen);
+        push(room.host, "guests", { count: singers.length, names: singers.map((g) => g.name).filter(Boolean), screens: all.length - singers.length });
+    }
+    /* Extra screens get the main screen's position; "age" says how old it is (ms). */
+    function syncFor() {
+        return room.lastSync ? { ...room.lastSync.data, age: now() - room.lastSync.at } : null;
+    }
+    function tellScreens() {
+        const d = syncFor();
+        if (!d) return;
+        for (const g of room.guests.values()) if (g.screen) push(g.res, "sync", d);
     }
 
     function json(res, status, data) {
@@ -107,21 +119,23 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 tellHostGuests();
                 tellGuests();
                 req.on("close", () => {
-                    if (room.host === res) { room.host = null; tellGuests(); }
+                    if (room.host === res) { room.host = null; room.lastSync = null; tellGuests(); }
                 });
                 return true;
             }
             // A guest
             const id = clean(q.get("guest"), 40);
             const name = clean(q.get("name"), 30);
+            const screen = q.get("screen") === "1";
             if (!room.code || code !== room.code) { deny(res, "There's no room with that code. Check the code on the TV."); return true; }
             if (!id) { deny(res, "Something went wrong. Reload the page."); return true; }
             if (!room.guests.has(id) && room.guests.size >= limits.maxGuests) { deny(res, "The room is full."); return true; }
             const old = room.guests.get(id);
             if (old) old.res.end();
             openStream(res);
-            room.guests.set(id, { res, name });
+            room.guests.set(id, { res, name, screen });
             push(res, "state", guestState());
+            if (screen && syncFor()) push(res, "sync", syncFor());
             tellHostGuests();
             req.on("close", () => {
                 const g = room.guests.get(id);
@@ -133,6 +147,15 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         if (req.method !== "POST") { json(res, 405, { error: "Not allowed." }); return true; }
         const body = await readJson(req);
         if (!body) { json(res, 400, { error: "Something went wrong with that message." }); return true; }
+
+        if (p === "/room/sync") {
+            if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }
+            const d = body.sync && typeof body.sync === "object" ? body.sync : null;
+            room.lastSync = d ? { data: { id: clean(d.id, 11), t: Number(d.t) || 0, playing: !!d.playing }, at: now() } : null;
+            tellScreens();
+            json(res, 200, { ok: true });
+            return true;
+        }
 
         if (p === "/room/state" || p === "/room/reply") {
             if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }

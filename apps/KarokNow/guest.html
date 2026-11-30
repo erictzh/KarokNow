@@ -24,7 +24,7 @@
   <!-- Joining -->
   <section id="g-join" class="g-card">
     <h1 class="g-h1">Join the karaoke room</h1>
-    <label class="g-label" for="g-name">Your name</label>
+    <label class="g-label g-name-label" for="g-name">Your name</label>
     <input type="text" id="g-name" maxlength="30" autocomplete="nickname" placeholder="So everyone knows whose turn it is">
     <label class="g-label" for="g-code">Room code (on the TV)</label>
     <input type="text" id="g-code" maxlength="8" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1234">
@@ -49,6 +49,7 @@
         <button type="button" id="g-toggle">Pause / play</button>
         <button type="button" id="g-next">Skip to next song</button>
       </div>
+      <button type="button" id="g-screen-btn" class="g-screen-btn">Show the video on this device</button>
     </div>
 
     <div class="g-card">
@@ -81,10 +82,32 @@
   </section>
 </main>
 
+<!-- Extra screen: the video, following the main screen -->
+<section id="g-screen" class="g-screen" hidden>
+  <div class="g-stage">
+    <div class="g-video">
+      <div id="g-player"></div>
+      <!-- Catches taps over the video (taps on YouTube's player never reach this page), to show the buttons again. -->
+      <div id="g-tapcatch" class="g-tapcatch"></div>
+      <div id="g-screen-overlay" class="g-screen-overlay">
+        <div id="g-screen-small" class="g-screen-small"></div>
+        <div id="g-screen-big" class="g-screen-big">Waiting for the main screen…</div>
+      </div>
+    </div>
+  </div>
+  <div id="g-screen-bar" class="g-screen-bar">
+    <span id="g-screen-status" class="g-screen-status">Extra screen</span>
+    <button type="button" id="g-unmute">Unmute</button>
+    <button type="button" id="g-fullscreen">Full screen</button>
+    <button type="button" id="g-screen-back">Back to the room</button>
+  </div>
+</section>
+
 <footer class="g-foot">KarokNow · build <span id="g-build">?</span> · <a href="manual.html#join-as-a-singer-on-your-phone" target="_blank" rel="noopener">How this works</a></footer>
 
 <script src="js/build.js"></script>
 <script src="js/sources.js"></script>
+<script src="js/player.js"></script>
 <script src="js/guest.js"></script>
 <script type="module" src="js/guest-display.js"></script>
 </body>

@@ -11,7 +11,8 @@
     let handlers = {};
     let lastState = null;
     let pubTimer = null;
-    const status = { open: false, connected: false, guests: 0, names: [], error: "", wifi: [] };
+    const status = { open: false, connected: false, guests: 0, names: [], screens: 0, error: "", wifi: [] };
+    let lastSync = null;
 
     function base() { return KN.search.helperAddress(settings); }
     function changed() { if (handlers.onStatus) handlers.onStatus(status); }
@@ -59,6 +60,7 @@
             changed();
             loadWifi();
             if (lastState) send("/room/state", { state: lastState });
+            if (lastSync) send("/room/sync", { sync: lastSync });
         };
         es.onerror = () => {
             if (!es) return;
@@ -70,6 +72,7 @@
             const d = JSON.parse(e.data);
             status.guests = d.count;
             status.names = d.names || [];
+            status.screens = d.screens || 0;
             changed();
         });
         es.addEventListener("request", (e) => { if (handlers.onRequest) handlers.onRequest(JSON.parse(e.data)); });
@@ -96,6 +99,7 @@
         status.open = false;
         status.guests = 0;
         status.names = [];
+        status.screens = 0;
         changed();
     }
 
@@ -118,6 +122,13 @@
     }
 
     function reply(guest, text, ok) { send("/room/reply", { guest, text, ok: ok !== false }); }
+
+    /* Where the main screen is in the song, for extra screens: { id, t (seconds), playing }.
+       Sent straight away (no waiting), since timing matters. */
+    function sync(data) {
+        lastSync = data;
+        send("/room/sync", { sync: data });
+    }
 
     /* The address guests open, for the first (or chosen) Wi-Fi address. */
     function joinUrl(i) {
@@ -147,5 +158,5 @@
         return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
     }
 
-    KN.room = { start, stop, publish, reply, joinUrl, qrUrl, qrSvg, status, loadWifi };
+    KN.room = { start, stop, publish, reply, sync, joinUrl, qrUrl, qrSvg, status, loadWifi };
 })();

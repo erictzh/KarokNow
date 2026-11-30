@@ -173,6 +173,7 @@
         cancelUpNext();
         KN.player.stop();
         playing = { plId: playing.plId, songId: null };
+        sendSync();
         renderSongs();
         showEmpty("That's the end of the playlist", "Press play to start again, or pick a song.");
         renderNow();
@@ -219,6 +220,7 @@
         }
         if (st === P.ENDED) goNext(true);
         renderNow();
+        sendSync();
     });
 
     KN.player.on("error", (code) => {
@@ -844,6 +846,18 @@
         KN.room.publish(roomSnapshot());
     }
 
+    /* Extra screens follow this one: tell them the song, the second and whether it plays. */
+    function sendSync() {
+        if (IS_REMOTE || !KN.room.status.open || !KN.room.status.connected) return;
+        const st = KN.player.state();
+        const P = KN.player.STATE;
+        KN.room.sync({ id: playing.songId || "", t: KN.player.time(), playing: !!playing.songId && (st === P.PLAYING || st === P.BUFFERING) });
+    }
+    setInterval(() => {
+        const st = KN.player.state();
+        if (KN.room.status.screens && (st === KN.player.STATE.PLAYING)) sendSync();
+    }, 2000);
+
     function onRoomRequest(r) {
         const who = r.name || "A guest";
         if (r.action === "add") {
@@ -873,12 +887,13 @@
         $("kn-room-newcode").disabled = !st.open;
         const btn = $("kn-room-btn");
         btn.hidden = !st.open;
-        btn.textContent = "Room " + (S.roomCode || "") + (st.connected ? (st.guests ? " · " + st.guests + (st.guests === 1 ? " guest" : " guests") : "") : " · not connected");
+        const extra = st.screens ? " · " + st.screens + (st.screens === 1 ? " screen" : " screens") : "";
+        btn.textContent = "Room " + (S.roomCode || "") + (st.connected ? (st.guests ? " · " + st.guests + (st.guests === 1 ? " guest" : " guests") : "") + extra : " · not connected");
         const el = $("kn-room-status");
         if (!st.open) msg(el, "");
         else if (st.error) msg(el, st.error, true);
         else if (!st.connected) msg(el, "Connecting to the helper…");
-        else msg(el, "The room is open. Code " + S.roomCode + ". " + (st.guests ? st.guests + " joined: " + st.names.join(", ") + "." : "Nobody has joined yet."));
+        else msg(el, "The room is open. Code " + S.roomCode + ". " + (st.guests ? st.guests + " joined: " + st.names.join(", ") + "." : "Nobody has joined yet.") + (st.screens ? " " + st.screens + (st.screens === 1 ? " extra screen." : " extra screens.") : ""));
 
         // On the video screen between songs: how to join.
         const join = $("kn-empty-join");
@@ -906,13 +921,19 @@
         $("kn-join-qr").innerHTML = url ? KN.room.qrSvg(KN.room.qrUrl(S.roomAddress)) : "";
         $("kn-join-url").textContent = url ? url.replace(/\?code=.*/, "") : "This computer has no Wi-Fi address. Connect it to Wi-Fi or a hotspot.";
         $("kn-join-code").textContent = S.roomCode || "";
-        $("kn-join-guests").textContent = st.guests ? "In the room: " + st.names.join(", ") : "Nobody has joined yet.";
+        $("kn-join-guests").textContent = (st.guests ? "In the room: " + st.names.join(", ") : "Nobody has joined yet.") + (st.screens ? " · " + st.screens + (st.screens === 1 ? " extra screen" : " extra screens") : "");
+        $("kn-join-screen").textContent = url ? url + "&screen=1" : "";
     }
 
     function openRoom(newCode) {
         S.roomOpen = true;
         save();
-        KN.room.start(S, { save, onRequest: onRoomRequest, onStatus: renderRoom }, newCode);
+        let screensBefore = 0;
+        KN.room.start(S, { save, onRequest: onRoomRequest, onStatus: (st) => {
+            renderRoom(st);
+            if (st.connected && st.screens > screensBefore) sendSync();
+            screensBefore = st.screens;
+        } }, newCode);
         publishRoom();
     }
 

@@ -151,6 +151,18 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
    - If search is resting or not working, use **Manual search**: it opens YouTube with your words. Copy the link of the video you want, come back and paste it.
 5. **Coming up** shows the queue; your songs are outlined.
 
+### Extra screens (the video on a second TV or tablet)
+
+One screen plays with sound and runs the room (the **main screen**). Any other device on the same Wi-Fi can show the same video, following the main screen: same song, same second, same "Up next".
+
+- **On a TV or a tablet you won't use for adding songs:** open the **extra screen link**. Press **Room** on the main screen to see it; it looks like `http://192.168.43.1:8787/join?code=1234&screen=1`. Bookmark it on the TV. It opens straight into the video, without asking for a name.
+- **On a singer's phone or tablet:** join the room as usual, then tap **Show the video on this device**. **Back to the room** returns to adding songs.
+- Extra screens start **muted**, so you don't hear an echo. Tap **Unmute** on the one that should have sound (usually only one screen should).
+- Tap the video to show the buttons (**Unmute**, **Full screen**, **Back to the room**); they hide again after a few seconds.
+- The main screen shows how many extra screens are connected, for example "Room 1234 · 3 guests · 1 screen".
+
+Good to know: screens stay within about a quarter to half a second of each other, and each screen plays its own YouTube video, so ads can appear at different times; the extra screen catches up after an ad. If you make a new room code, the extra screen link changes too.
+
 ### Party setups
 
 **A. Laptop plugged into the TV (HDMI)**

@@ -544,3 +544,5 @@ body.kn-popped .kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
     max-height: calc((100vh - 32px) / var(--zn-ui-zoom, 1));
 }
 .kn-join { width: min(720px, calc((100vw - 32px) / var(--zn-ui-zoom, 1))); }
+.kn-join-screen-label { margin-top: 8px; }
+.kn-join-screen { font-family: var(--ui-mono); font-size: 13px; color: var(--ui-fg); overflow-wrap: anywhere; }

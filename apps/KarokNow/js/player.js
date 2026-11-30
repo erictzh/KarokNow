@@ -37,18 +37,19 @@
         return v;
     }
 
-    async function init(elementId) {
+    /* opts.muted: start muted (an extra screen), which also lets it start without a tap. */
+    async function init(elementId, opts) {
         const YT = await loadApi();
         return new Promise((resolve) => {
             yt = new YT.Player(elementId, {
                 width: "100%",
                 height: "100%",
-                playerVars: playerVars(),
+                playerVars: { ...playerVars(), ...(opts && opts.muted ? { mute: 1 } : {}) },
                 events: {
                     onReady: () => {
                         ready = true;
                         emit("ready");
-                        if (pendingId) { const id = pendingId; pendingId = null; play(id); }
+                        if (pendingId) { const id = pendingId; pendingId = null; play(id, pendingStart); }
                         resolve();
                     },
                     onStateChange: (e) => emit("state", e.data),
@@ -58,9 +59,11 @@
         });
     }
 
-    function play(id) {
-        if (!ready) { pendingId = id; return; }
-        yt.loadVideoById(id);
+    let pendingStart = 0;
+    function play(id, start) {
+        if (!ready) { pendingId = id; pendingStart = start || 0; return; }
+        if (start) yt.loadVideoById({ videoId: id, startSeconds: start });
+        else yt.loadVideoById(id);
     }
     function cue(id) {
         if (!ready) { pendingId = null; return; }
@@ -71,6 +74,12 @@
     function resume() { if (ready) yt.playVideo(); }
     function restart() { if (ready) { yt.seekTo(0, true); yt.playVideo(); } }
     function state() { return ready ? yt.getPlayerState() : -1; }
+    function time() { try { return ready ? yt.getCurrentTime() || 0 : 0; } catch (e) { return 0; } }
+    function seek(t) { if (ready) yt.seekTo(Math.max(0, t), true); }
+    function mute() { if (ready) yt.mute(); }
+    function unmute() { if (ready) { yt.unMute(); yt.setVolume(100); } }
+    function isMuted() { try { return ready ? yt.isMuted() : true; } catch (e) { return true; } }
+    function currentId() { const d = videoData(); return d ? d.video_id : null; }
     function videoData() {
         try { return ready ? yt.getVideoData() : null; } catch (e) { return null; }
     }
@@ -124,5 +133,5 @@
 
     const STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
 
-    KN.player = { init, play, cue, stop, pause, resume, restart, state, videoData, readPlaylist, on, STATE, loadApi };
+    KN.player = { init, play, cue, stop, pause, resume, restart, state, time, seek, mute, unmute, isMuted, currentId, videoData, readPlaylist, on, STATE, loadApi };
 })();

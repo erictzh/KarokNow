@@ -42,7 +42,7 @@ assert.equal(g0.events[0].event, "denied");
 // Host opens room 1234
 const host = listen("/room/events?role=host&code=1234&key=secretkey1");
 await host.ready; await wait(100);
-assert.deepEqual(host.last("guests").data, { count: 0, names: [] });
+assert.deepEqual(host.last("guests").data, { count: 0, names: [], screens: 0 });
 
 // Wrong code, then right code
 const bad = listen("/room/events?role=guest&code=9999&guest=gx&name=X");
@@ -51,7 +51,7 @@ assert.equal(bad.events[0].event, "denied");
 const amy = listen("/room/events?role=guest&code=1234&guest=amy1&name=Amy");
 await amy.ready; await wait(100);
 assert.equal(amy.last("state").data.hostOnline, true);
-assert.deepEqual(host.last("guests").data, { count: 1, names: ["Amy"] });
+assert.deepEqual(host.last("guests").data, { count: 1, names: ["Amy"], screens: 0 });
 
 // Host publishes, guest sees it
 assert.equal((await post("/room/state", { code: "1234", key: "wrongkey99", state: {} })).status, 403, "only the host may publish");
@@ -89,6 +89,25 @@ const host2 = listen("/room/events?role=host&code=1234&key=secretkey1");
 await host2.ready; await wait(150);
 assert.equal(amy.last("state").data.hostOnline, true);
 assert.equal(host2.last("guests").data.count, 1);
+
+// Extra screen: joins without a name, counted apart from singers, gets the position
+await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "bbbbbbbbbbb", t: 42.5, playing: true } });
+await wait(300);
+const tv = listen("/room/events?role=guest&code=1234&guest=tv1&name=&screen=1");
+await tv.ready; await wait(150);
+const first = tv.last("sync").data;
+assert.equal(first.id, "bbbbbbbbbbb");
+assert.equal(first.t, 42.5);
+assert.ok(first.age >= 250 && first.age < 2000, "late joiner is told how old the position is: " + first.age);
+assert.deepEqual(host2.last("guests").data, { count: 1, names: ["Amy"], screens: 1 });
+await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "bbbbbbbbbbb", t: 50, playing: false } });
+await wait(100);
+assert.equal(tv.last("sync").data.playing, false);
+assert.ok(tv.last("sync").data.age < 100);
+assert.equal(amy.events.filter((e) => e.event === "sync").length, 0, "singers don't get timing messages");
+assert.equal((await post("/room/sync", { code: "1234", key: "wrongkey99", sync: {} })).status, 403, "only the host sends timing");
+tv.stop(); await wait(150);
+assert.equal(host2.last("guests").data.screens, 0);
 
 // Guest leaves
 amy.stop(); await wait(200);

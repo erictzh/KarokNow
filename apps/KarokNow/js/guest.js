@@ -30,6 +30,7 @@
     let room = null;          // last state from the host
     let searchReadyAt = 0;
     let searchTimer = null;
+    let screenMode = new URLSearchParams(location.search).get("screen") === "1"; // an extra screen showing the video
 
     function msg(el, text, kind) {
         el.textContent = text || "";
@@ -40,6 +41,11 @@
     /* ---- Joining ---- */
     function showJoin(error) {
         if (es) { es.close(); es = null; }
+        if (screenMode) leaveScreenView();
+        // An extra screen only needs the room code.
+        $("g-name").hidden = screenMode;
+        document.querySelector(".g-name-label").hidden = screenMode;
+        document.querySelector(".g-h1").textContent = screenMode ? "Show the karaoke video here" : "Join the karaoke room";
         $("g-room").hidden = true;
         $("g-join").hidden = false;
         $("g-leave").hidden = true;
@@ -51,9 +57,9 @@
     function join() {
         const name = $("g-name").value.trim();
         const code = $("g-code").value.replace(/\D/g, "");
-        if (!name) return msg($("g-join-msg"), "Type your name first.", "warn");
+        if (!name && !screenMode) return msg($("g-join-msg"), "Type your name first.", "warn");
         if (code.length < 4) return msg($("g-join-msg"), "Type the 4-digit room code shown on the TV.", "warn");
-        me.name = name;
+        if (name) me.name = name;
         me.code = code;
         saveMe();
         connect();
@@ -65,8 +71,11 @@
         $("g-room").hidden = false;
         $("g-leave").hidden = false;
         banner("Connecting…");
-        es = new EventSource("/room/events?role=guest&code=" + encodeURIComponent(me.code) + "&guest=" + encodeURIComponent(me.id) + "&name=" + encodeURIComponent(me.name));
-        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); });
+        es = new EventSource("/room/events?role=guest&code=" + encodeURIComponent(me.code) + "&guest=" + encodeURIComponent(me.id)
+            + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : ""));
+        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); if (screenMode) renderScreen(); });
+        es.addEventListener("sync", (e) => onSync(JSON.parse(e.data)));
+        if (screenMode) showScreenView();
         es.addEventListener("reply", (e) => {
             const d = JSON.parse(e.data);
             msg($("g-msg"), d.text, d.ok ? "ok" : "warn");
@@ -266,6 +275,122 @@
         }
     }
 
+    /* ---- Extra screen: show the video and follow the main screen ----
+       The main screen sends { id, t, playing } on every change and every 2 seconds; "age" is how
+       many ms ago that was. This screen plays the same video muted and seeks when it drifts more
+       than DRIFT_MAX seconds away. */
+    const DRIFT_MAX = 0.6;     // seconds apart before jumping
+    const SEEK_LEAD = 0.25;    // jump a little ahead: the video needs a moment to start again
+    let sync = null;           // { id, t, playing, at (performance.now() when t was true) }
+    let playerReady = false;
+    let loadedId = null;
+    let quietUntil = 0;        // no drift checks right after loading or jumping
+    let barTimer = null;
+
+    function expected() {
+        if (!sync) return 0;
+        return sync.t + (sync.playing ? (performance.now() - sync.at) / 1000 : 0);
+    }
+
+    function onSync(d) {
+        sync = { id: d.id || "", t: Number(d.t) || 0, playing: !!d.playing, at: performance.now() - (Number(d.age) || 0) };
+        if (screenMode) follow();
+    }
+
+    async function startPlayer() {
+        if (playerReady) return;
+        KN.player.on("state", (st) => {
+            if (st === KN.player.STATE.PLAYING) { quietUntil = Math.min(quietUntil, performance.now() + 800); }
+            renderScreen();
+        });
+        KN.player.on("error", () => {
+            $("g-screen-small").textContent = "";
+            $("g-screen-big").textContent = "This song can't be shown on this screen.";
+            $("g-screen-overlay").hidden = false;
+        });
+        await KN.player.init("g-player", { muted: true });
+        playerReady = true;
+        follow();
+    }
+
+    function follow() {
+        if (!screenMode || !playerReady || !sync) return renderScreen();
+        const P = KN.player.STATE;
+        if (!sync.id) {
+            if (loadedId) { KN.player.stop(); loadedId = null; }
+            return renderScreen();
+        }
+        if (loadedId !== sync.id) {
+            loadedId = sync.id;
+            quietUntil = performance.now() + 2500;
+            KN.player.play(sync.id, Math.max(0, expected() + (sync.playing ? 1 : 0)));
+            if (!sync.playing) setTimeout(() => KN.player.pause(), 600);
+            return renderScreen();
+        }
+        const st = KN.player.state();
+        if (sync.playing && st !== P.PLAYING && st !== P.BUFFERING) KN.player.resume();
+        if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING)) KN.player.pause();
+        if (performance.now() >= quietUntil && st !== P.BUFFERING) {
+            const drift = KN.player.time() - expected();
+            if (Math.abs(drift) > DRIFT_MAX) {
+                KN.player.seek(expected() + (sync.playing ? SEEK_LEAD : 0));
+                quietUntil = performance.now() + 2000;
+            }
+        }
+        renderScreen();
+    }
+    setInterval(() => { if (screenMode) follow(); }, 1000);
+
+    function renderScreen() {
+        if (!screenMode) return;
+        const over = $("g-screen-overlay");
+        let small = "", big = "";
+        if (room && !room.hostOnline) big = "Waiting for the main screen…";
+        else if (room && room.upNextSoon) { small = "Up next"; big = room.upNextSoon; }
+        else if (!sync || !sync.id) big = (room && room.idle) || "Waiting for a song…";
+        $("g-screen-small").textContent = small;
+        if (big) $("g-screen-big").textContent = big;
+        over.hidden = !big;
+        const muted = !playerReady || KN.player.isMuted();
+        $("g-unmute").textContent = muted ? "Unmute" : "Mute";
+        $("g-unmute").classList.toggle("is-on", !muted);
+        $("g-screen-status").textContent = room && room.hostOnline ? "Extra screen · following the main screen" : "Extra screen";
+    }
+
+    function showScreenView() {
+        document.body.classList.add("g-screen-on");
+        $("g-screen").hidden = false;
+        startPlayer().catch(() => { $("g-screen-big").textContent = "Couldn't load YouTube's player. Check the internet connection."; });
+        renderScreen();
+        wakeBar();
+        if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});
+    }
+
+    function leaveScreenView() {
+        document.body.classList.remove("g-screen-on");
+        $("g-screen").hidden = true;
+        if (playerReady) { KN.player.stop(); loadedId = null; }
+    }
+
+    function setScreenMode(on) {
+        screenMode = on;
+        const params = new URLSearchParams(location.search);
+        if (on) { params.set("screen", "1"); if (me.code) params.set("code", me.code); } else { params.delete("screen"); params.delete("code"); }
+        const q = params.toString();
+        history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
+        if (!on) leaveScreenView();
+        if (!on && !me.name) return showJoin("");
+        connect(); // join again as a screen, or as a singer
+    }
+
+    /* The buttons on the video hide after a few seconds; any tap, mouse move or key shows them. */
+    function wakeBar() {
+        $("g-screen-bar").classList.remove("is-idle");
+        clearTimeout(barTimer);
+        barTimer = setTimeout(() => $("g-screen-bar").classList.add("is-idle"), 4000);
+    }
+    ["pointermove", "pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (screenMode) wakeBar(); }));
+
     /* ---- Start ---- */
     $("g-build").textContent = KN.BUILD || "?";
     $("g-join-btn").addEventListener("click", join);
@@ -279,13 +404,26 @@
     $("g-link").addEventListener("keydown", (e) => { if (e.key === "Enter") addLink(); });
     $("g-toggle").addEventListener("click", () => request({ action: "toggle" }));
     $("g-next").addEventListener("click", () => request({ action: "next" }));
+    $("g-screen-btn").addEventListener("click", () => setScreenMode(true));
+    $("g-screen-back").addEventListener("click", () => setScreenMode(false));
+    $("g-unmute").addEventListener("click", () => {
+        if (!playerReady) return;
+        if (KN.player.isMuted()) KN.player.unmute(); else KN.player.mute();
+        setTimeout(renderScreen, 100);
+    });
+    $("g-fullscreen").addEventListener("click", () => {
+        const el = $("g-screen");
+        if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+    });
 
     const fromLink = new URLSearchParams(location.search).get("code");
     if (fromLink) {
         me.code = fromLink.replace(/\D/g, "");
-        history.replaceState(null, "", location.pathname);
+        // A screen keeps ?code=…&screen=1 in the address, so it can be bookmarked (on a TV).
+        if (!screenMode) history.replaceState(null, "", location.pathname);
     }
-    if (me.name && me.code) connect();
+    if (me.code && (me.name || screenMode)) connect();
     else showJoin("");
     if (fromLink && !me.name) $("g-name").focus();
 })();
