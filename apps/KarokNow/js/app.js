@@ -913,8 +913,16 @@
         const st = KN.room.status;
         const sel = $("kn-join-addr");
         sel.textContent = "";
-        st.wifi.forEach((a, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = a; sel.appendChild(o); });
+        const kinds = { hotspot: "Hotspot", wifi: "Wi-Fi", other: "Other network" };
+        st.wifi.forEach((a, i) => {
+            const n = (st.networks || [])[i];
+            const o = document.createElement("option");
+            o.value = String(i);
+            o.textContent = (n && kinds[n.kind] ? kinds[n.kind] + ": " : "") + a;
+            sel.appendChild(o);
+        });
         sel.hidden = st.wifi.length < 2;
+        $("kn-join-addr-help").hidden = st.wifi.length < 2;
         if (!st.wifi[S.roomAddress]) S.roomAddress = 0;
         sel.value = String(S.roomAddress);
         const url = KN.room.joinUrl(S.roomAddress);

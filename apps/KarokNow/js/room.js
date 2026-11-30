@@ -39,8 +39,10 @@
             const r = await fetch(base() + "/health");
             const d = await r.json();
             status.wifi = Array.isArray(d.wifi) ? d.wifi : [];
+            status.networks = Array.isArray(d.networks) ? d.networks : [];
         } catch (e) {
             status.wifi = [];
+            status.networks = [];
         }
         changed();
     }

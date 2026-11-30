@@ -226,7 +226,10 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
 
         if (url.pathname === "/health") {
             const port = server.address() && server.address().port;
-            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 }, port, wifi: lanAddresses().map((ip) => "http://" + ip + ":" + port) }));
+            const nets = lanNetworks();
+            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 }, port,
+                wifi: nets.map((n) => "http://" + n.ip + ":" + port),
+                networks: nets.map((n) => ({ url: "http://" + n.ip + ":" + port, name: n.name, kind: n.kind })) }));
         }
 
         if (await room.handle(req, res, url)) return;
@@ -252,15 +255,30 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
     return server;
 }
 
-/* This computer's addresses on the local network, most likely first
-   (home Wi-Fi 192.168.x.x, phone hotspots 172.20.10.x / 192.168.43.x, then 10.x). */
-export function lanAddresses() {
+/* This device's addresses on the local network, the most likely first. Each is
+   { ip, name, kind }: kind "hotspot" (this device shares a hotspot), "wifi" (joined a Wi-Fi or
+   cable network) or "other". Mobile-data addresses are left out: other devices can't reach them
+   (Android names those connections rmnet…, ccmni…, and so on). */
+export function lanNetworks() {
     const out = [];
-    for (const list of Object.values(os.networkInterfaces())) {
-        for (const a of list || []) if (a.family === "IPv4" && !a.internal) out.push(a.address);
+    let ifs = {};
+    try { ifs = os.networkInterfaces(); } catch (e) { ifs = {}; }
+    for (const [name, list] of Object.entries(ifs)) {
+        if (/^(rmnet|ccmni|pdp|ppp|v4-|clat|dummy|tun|lo|seth|ifb|veth|docker|br-docker)/i.test(name)) continue;
+        for (const a of list || []) {
+            if (a.family !== "IPv4" && a.family !== 4) continue;
+            if (a.internal || a.address.startsWith("169.254.")) continue;
+            const kind = /^(ap\d|swlan|softap|wlan1|wigig|rndis|bt-pan)/i.test(name) || /^192\.168\.(43|49)\.1$/.test(a.address) || /^172\.20\.10\.1$/.test(a.address)
+                ? "hotspot"
+                : /^(wlan|wl|wifi|en|eth|wlp|wlo)/i.test(name) ? "wifi" : "other";
+            out.push({ ip: a.address, name, kind });
+        }
     }
-    const rank = (ip) => (ip.startsWith("192.168.") ? 0 : ip.startsWith("172.20.10.") ? 1 : ip.startsWith("10.") ? 2 : 3);
-    return out.sort((a, b) => rank(a) - rank(b));
+    const rank = { hotspot: 0, wifi: 1, other: 2 };
+    return out.sort((x, y) => rank[x.kind] - rank[y.kind]);
+}
+export function lanAddresses() {
+    return lanNetworks().map((n) => n.ip);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -273,8 +291,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     server.listen(PORT, () => {
         console.log("KarokNow helper is running.");
         console.log("  On this computer:   http://localhost:" + PORT + "/");
-        for (const ip of lanAddresses()) console.log("  On your Wi-Fi:      http://" + ip + ":" + PORT + "/");
-        for (const ip of lanAddresses().slice(0, 1)) console.log("  Guests join at:     http://" + ip + ":" + PORT + "/join");
+        const nets = lanNetworks();
+        const label = { hotspot: "On your hotspot:   ", wifi: "On your Wi-Fi:     ", other: "On another network:" };
+        for (const n of nets) console.log("  " + label[n.kind] + " http://" + n.ip + ":" + PORT + "/   (" + n.name + ")");
+        if (!nets.length) console.log("  No Wi-Fi or hotspot found: connect this device to Wi-Fi, or turn on its hotspot, then start the helper again.");
+        else console.log("  Guests join at:     http://" + nets[0].ip + ":" + PORT + "/join");
+        console.log("  (Mobile data addresses are left out: other devices can't reach them.)");
         console.log("Press Ctrl+C to stop it.");
     });
 }

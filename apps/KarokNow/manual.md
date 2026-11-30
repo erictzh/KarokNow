@@ -231,6 +231,9 @@ Make sure the helper's window (or Termux) is open and says it's running. On a co
 **The helper window says it's already running**
 It's fine: close that window, one copy is enough.
 
+**"This site can't be reached" or ERR_ADDRESS_UNREACHABLE on the screen or phones**
+The address isn't one the device can reach. When a phone shares its hotspot, it also has a mobile-data address that other devices can't use. Look at the lines the helper prints when it starts: use the one marked **On your hotspot** (or **On your Wi-Fi** if everyone is on the same Wi-Fi). On the main screen, press **Room** and pick that network in the list, so the QR code uses it. The address can change each time the hotspot is turned on.
+
 **Phones can't open the room's address**
 Check they're on the same Wi-Fi or hotspot. Hotel, office and café Wi-Fi often stops devices from seeing each other; use a phone or tablet hotspot instead. On a computer, allow Node through the firewall on private networks.
 
