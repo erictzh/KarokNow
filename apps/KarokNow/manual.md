@@ -264,7 +264,10 @@ On the device running the helper, stop it and type `node ~/KarokNow/karoknow-hel
 
 **Some songs play on the main screen but not on the extra screen**
 The extra screen now says which song and shows YouTube's error number, and the line at the bottom left explains it:
-- **Error 150 or 101:** the uploader only allows the video on YouTube itself, or it needs a viewer who is **signed in to YouTube and age-verified** (many karaoke videos with explicit words are age-restricted). The main screen may be signed in, while the extra screen isn't. Open youtube.com in that screen's browser and sign in, then try again.
+- **Error 150 or 101:** YouTube refuses to play that video in this page. Three causes:
+  1. **The page's address.** YouTube refuses many videos in a page opened from a plain number address like `http://10.253.85.134:8787` (the same video plays from `localhost` or from erictzh.github.io). KarokNow works around this by showing the player from erictzh.github.io inside the page (see "Video player" below), so this should no longer happen on number addresses. If it still does, the extra screen's status line doesn't say "player via erictzh.github.io": reload it.
+  2. **The uploader only allows the video on YouTube itself.** It fails everywhere, including on the main screen, where it's marked ⚠ and skipped. Choose another karaoke upload of the song.
+  3. **It needs a viewer who is signed in and age-verified** (some age-restricted videos). Open youtube.com in that screen's browser and sign in.
 - **Error 5:** that screen's browser can't play the video's format. Old car and TV browsers are the usual cause. Try another browser app, or another karaoke version of the song.
 - **Error 100:** the video was removed or made private.
 
@@ -273,6 +276,9 @@ The extra screen keeps following, and plays the next song as soon as the main sc
 **The extra screen pauses or stutters every few seconds**
 Pressing **Mute** or **Unmute** on a slow screen can make its video load for a moment and fall behind; the screen waits a few seconds before catching up. To avoid it, choose **Start with sound** or **Start without sound** when the screen opens, and leave the sound alone after that.
 The line at the bottom left shows how it's doing, for example "Following the main screen · muted · behind 0.3 s · jumps 1 · stalls 0". **Jumps** are how often this screen skipped to catch up with the main screen. **Stalls** are how often its own video stopped to load. Many stalls means the device or its connection can't keep up with the video: try a smaller window or another device, and check the main screen isn't pausing too. Many jumps is rare now: the screen learns how long it takes to restart and allows about a second of difference before jumping.
+
+**Video player: "through erictzh.github.io"**
+Settings (at the bottom) says how this page plays video. On a number address (`http://192.168.x.x:8787`, the helper's address) it plays through a small player page on erictzh.github.io, because YouTube refuses many videos there. That needs the device to reach erictzh.github.io (it needs the internet for YouTube anyway). The same page then runs the room, search and everything else as usual. If it causes trouble, press **Play directly instead** in Settings, or add `&direct=1` to the extra screen's address. On `localhost` and on the erictzh.github.io site, video plays directly.
 
 **The extra screen (car, TV) is black**
 The line at the bottom left says what it's doing: connecting, waiting for the main screen, waiting for a song, or loading YouTube's player. If it says YouTube's player didn't load, or the page itself looks broken, the browser on that screen is probably too old (car screens and older TVs often have a very old Chrome). Update the browser from the device's app store if you can, or try another browser app. The extra screen needs the same internet that YouTube needs: the screen must be on a network with internet (for example, your phone's hotspot).

@@ -32,7 +32,7 @@
 </header>
 
 <div id="kn-file-warning" class="kn-banner" hidden>
-  This page was opened from a file on your computer, so YouTube won't play the videos here.
+  This page was opened from a file on your computer. Videos still play (through the erictzh.github.io player), but search and the room need the helper.
   You don't need to open these files: the download is only for the helper. Start the helper with
   <b>start-helper.cmd</b> in the karoknow-helper folder, and use KarokNow from its web address:
   <a class="kn-banner-link" href="https://erictzh.github.io/KarokNow/">Open KarokNow</a>
@@ -241,6 +241,10 @@
 
     <div class="kn-set kn-about">
       <div>KarokNow · build <span id="kn-build-2">?</span> · <a href="manual.html" target="_blank" rel="noopener">User manual</a></div>
+      <div class="kn-refresh-row">
+        <span id="kn-player-mode"></span>
+        <button type="button" id="kn-player-switch" class="kn-linkbtn" hidden></button>
+      </div>
       <div class="kn-refresh-row">
         <button type="button" id="kn-deep-refresh" class="kn-linkbtn" title="Fetch every file of KarokNow fresh and reload. Your playlists and settings are kept.">Get the latest version</button>
         <span id="kn-update-note"></span>

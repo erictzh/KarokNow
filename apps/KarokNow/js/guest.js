@@ -421,7 +421,7 @@
         else if (!sync || !sync.id) note("Connected · waiting for a song");
         else {
             const off = Math.abs(offset) < 0.05 ? "in step" : (offset < 0 ? "behind " : "ahead ") + Math.abs(offset).toFixed(1) + " s";
-            note("Following the main screen · " + (KN.player.isMuted() ? "muted" : "sound on") + " · " + off + " · jumps " + jumps + " · stalls " + stalls);
+            note("Following the main screen · " + (KN.player.isMuted() ? "muted" : "sound on") + " · " + off + " · jumps " + jumps + " · stalls " + stalls + (KN.player.bridged ? " · player via erictzh.github.io" : ""));
         }
     }
 

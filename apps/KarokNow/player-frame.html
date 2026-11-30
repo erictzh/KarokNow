@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KarokNow video player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: sans-serif; }
+  #kn-player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  .note { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #cfcfd6; background: #14100e; }
+</style>
+</head>
+<body>
+<div id="kn-player"></div>
+<script>window.KN_NO_BRIDGE = true; /* this page holds the real player */</script>
+<script src="js/build.js"></script>
+<script src="js/player.js"></script>
+<script>
+/* The KarokNow video player page. KarokNow pages opened from a number address (http://192.168.x.x:8787)
+   show this page in a frame, because YouTube refuses many videos there (error 150) but accepts them here.
+   It only does what the page that framed it asks (play, pause, jump, mute...) and reports the song's
+   state and time back. Messages are accepted only from the page that framed this one. */
+(function () {
+    "use strict";
+    var P = window.KN.player;
+    var parentWin = window.parent;
+    if (parentWin === window) {
+        var d = document.createElement("div");
+        d.className = "note";
+        d.textContent = "This is the video player used inside KarokNow. Open KarokNow instead: https://erictzh.github.io/KarokNow/";
+        document.body.appendChild(d);
+        return;
+    }
+    function post(m) { m.kn = "player"; try { parentWin.postMessage(m, "*"); } catch (e) { /* parent gone */ } }
+    function snapshot() {
+        var v = P.videoData() || {};
+        return { t: P.time(), state: P.state(), muted: P.isMuted(), id: v.video_id || null, title: v.title || "", author: v.author || "" };
+    }
+    P.on("state", function (st) { var s = snapshot(); s.ev = "state"; s.data = st; post(s); });
+    P.on("error", function (code) { post({ ev: "error", data: code }); });
+    var started = false;
+    window.addEventListener("message", function (e) {
+        if (e.source !== parentWin) return;
+        var m = e.data;
+        if (!m || m.kn !== "cmd") return;
+        switch (m.cmd) {
+            case "init":
+                if (started) return;
+                started = true;
+                P.init("kn-player", { muted: !!m.muted }).then(function () {
+                    post({ ev: "ready" });
+                    setInterval(function () { var s = snapshot(); s.ev = "tick"; post(s); }, 250);
+                }).catch(function (err) { post({ ev: "fail", message: (err && err.message) || "The player couldn't start." }); });
+                break;
+            case "play": P.play(String(m.id), Number(m.start) || 0); break;
+            case "cue": P.cue(String(m.id)); break;
+            case "stop": P.stop(); break;
+            case "pause": P.pause(); break;
+            case "resume": P.resume(); break;
+            case "seek": P.seek(Number(m.t) || 0); break;
+            case "mute": P.mute(); break;
+            case "unmute": P.unmute(); break;
+            case "readPlaylist":
+                P.readPlaylist(String(m.listId), Number(m.timeoutMs) || 15000)
+                    .then(function (ids) { post({ ev: "playlist", reqId: m.reqId, ids: ids }); })
+                    .catch(function (err) { post({ ev: "playlist", reqId: m.reqId, error: (err && err.message) || "Couldn't read the playlist." }); });
+                break;
+        }
+    });
+    post({ ev: "hello", build: window.KN.BUILD });
+})();
+</script>
+</body>
+</html>

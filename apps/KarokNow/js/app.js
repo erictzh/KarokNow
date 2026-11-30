@@ -1057,11 +1057,34 @@
         } catch (e) { /* offline */ }
     }
 
+    /* ---- Which way the video plays (see js/player.js) ----
+       From a number address (http://192.168.x.x:8787) YouTube refuses many videos (error 150), so the
+       player is shown from erictzh.github.io instead. Settings says which way this page plays, and can switch. */
+    function renderPlayerMode() {
+        const numberAddress = location.protocol === "file:" || (location.protocol === "http:" && !/^(localhost$|127\.|\[?::1\]?$)/.test(location.hostname));
+        const el = $("kn-player-mode"), btn = $("kn-player-switch");
+        if (KN.player.bridged) {
+            el.textContent = "Video player: through erictzh.github.io (this page is opened from a number address, which YouTube refuses for many videos).";
+            btn.textContent = "Play directly instead";
+            btn.hidden = false;
+            btn.onclick = () => { try { localStorage.setItem("karoknow:direct", "1"); } catch (e) { /* ignore */ } location.reload(); };
+        } else if (numberAddress) {
+            el.textContent = "Video player: directly (the website player is switched off).";
+            btn.textContent = "Use the website player";
+            btn.hidden = false;
+            btn.onclick = () => { try { localStorage.removeItem("karoknow:direct"); } catch (e) { /* ignore */ } location.reload(); };
+        } else {
+            el.textContent = "Video player: directly.";
+            btn.hidden = true;
+        }
+    }
+
     /* ---- Start ---- */
     function start() {
         window.name = "karoknow"; // so the bookmarklet reuses this tab
         $("kn-build").textContent = KN.BUILD || "?";
         $("kn-build-2").textContent = KN.BUILD || "?";
+        renderPlayerMode();
         if (location.protocol === "file:") $("kn-file-warning").hidden = false;
 
         KN.playlist.init(state, onStateChange);
