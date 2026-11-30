@@ -78,6 +78,10 @@ All the limits are in one place at the top of `server.mjs` (`LIMITS`). You can a
 - the port: `PORT=9000 npm start`
 - which web pages may use the helper. KarokNow on `https://erictzh.github.io` and on this computer are allowed already. To add another address: `KAROKNOW_ORIGINS=https://example.github.io npm start`
 
+## When search doesn't work
+
+Stop the helper and run `node check-search.mjs` in this folder. It does one real search and says what went wrong: YouTube refusing this internet connection (common on mobile data), no connection at all, or a problem between the search library and this Node.js version.
+
 ## Check it works
 
 ```bash

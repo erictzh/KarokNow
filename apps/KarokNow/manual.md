@@ -229,6 +229,9 @@ The QR code opens a short web link that forwards the phone to the room, so the p
 **Termux says "CANNOT LINK EXECUTABLE node: library … not found"**
 Termux's other packages are older than its new Node.js. Type `pkg upgrade`, answer **y** (press Enter at any question about a configuration file), then run `bash KarokNow/karoknow-helper/setup-termux.sh` again.
 
+**Search works on one device but not another (for example, on mobile data)**
+On the device running the helper, stop it and type `node ~/KarokNow/karoknow-helper/check-search.mjs` (on a computer: `node check-search.mjs` in the karoknow-helper folder). It does one test search and says in plain words what went wrong. YouTube often refuses this kind of search on mobile data, where many people share one internet address; home Wi-Fi usually works. Meanwhile, singers can use **Manual search**.
+
 **"Search resting"**
 YouTube complained, so the helper pauses searching (15 minutes, then longer if it happens again). Use **Search on YouTube** or paste links meanwhile.
 

@@ -145,7 +145,8 @@ export function createLimiter(limits = LIMITS, now = () => Date.now()) {
                 const pause = st.nextBackoffMs;
                 st.pausedUntil = now() + pause;
                 st.nextBackoffMs = Math.min(pause * 2, limits.backoffMaxMs);
-                console.error(new Date().toISOString(), "YouTube search failed, pausing " + Math.round(pause / 60000) + " min:", e.message);
+                console.error(new Date().toISOString(), "YouTube search failed, pausing " + Math.round(pause / 60000) + " min:", e.message, e.info ? "| " + String(typeof e.info === "string" ? e.info : JSON.stringify(e.info)).slice(0, 300) : "");
+                console.error("  To find out why, stop the helper and run: node check-search.mjs");
                 throw limitError("YouTube didn't answer the search, so searching is paused for " + Math.round(pause / 60000) + " minutes. Use Search on YouTube for now.", pause, "paused");
             }
         });
