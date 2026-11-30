@@ -279,12 +279,19 @@
        The main screen sends { id, t, playing } on every change and every 2 seconds; "age" is how
        many ms ago that was. This screen plays the same video muted and seeks when it drifts more
        than DRIFT_MAX seconds away. */
-    const DRIFT_MAX = 0.6;     // seconds apart before jumping
-    const SEEK_LEAD = 0.25;    // jump a little ahead: the video needs a moment to start again
-    let sync = null;           // { id, t, playing, at (performance.now() when t was true) }
+    const DRIFT_SOFT = 1.0;      // seconds apart before a gentle jump...
+    const DRIFT_HARD = 3.0;      // ...and before an immediate one (after a long stall, an ad, a new song)
+    const SOFT_REST_MS = 6000;   // after a jump, wait this long before another gentle one
+    const PAUSE_WAIT_MS = 700;   // the main screen must stay paused this long before this one pauses
+    let lead = 0.5;              // aim this many seconds ahead when jumping: restarting takes a moment. Learned per screen.
+    let sync = null;             // { id, t, playing, at (performance.now() when t was true), changedAt }
     let playerReady = false;
     let loadedId = null;
-    let quietUntil = 0;        // no drift checks right after loading or jumping
+    let quietUntil = 0;          // no checks right after loading or a jump
+    let softAllowedAt = 0;
+    let awaitingStart = false;   // a jump or load was just made: measure how late the video really restarts
+    let jumps = 0, stalls = 0, offset = 0;
+    let lastState = -1;
     let barTimer = null;
 
     function expected() {
@@ -293,14 +300,28 @@
     }
 
     function onSync(d) {
-        sync = { id: d.id || "", t: Number(d.t) || 0, playing: !!d.playing, at: performance.now() - (Number(d.age) || 0) };
+        const playing = !!d.playing;
+        const now = performance.now();
+        const flipped = !sync || sync.playing !== playing || sync.id !== (d.id || "");
+        sync = { id: d.id || "", t: Number(d.t) || 0, playing, at: now - (Number(d.age) || 0), changedAt: flipped ? now : sync.changedAt };
         if (screenMode) follow();
+        // A pause is acted on once it has lasted PAUSE_WAIT_MS, without waiting for the next once-a-second check.
+        if (flipped && !playing) setTimeout(() => { if (screenMode) follow(); }, PAUSE_WAIT_MS + 30);
     }
 
     async function startPlayer() {
         if (playerReady) return;
         KN.player.on("state", (st) => {
-            if (st === KN.player.STATE.PLAYING) { quietUntil = Math.min(quietUntil, performance.now() + 800); }
+            const P = KN.player.STATE;
+            if (st === P.BUFFERING && lastState === P.PLAYING) stalls++;
+            if (st === P.PLAYING && awaitingStart && sync && sync.playing) {
+                // How far behind did the video really restart? Next time, aim that much further ahead.
+                const lag = expected() - KN.player.time();
+                if (lag > -5 && lag < 6) lead = Math.max(0.1, Math.min(3, lead + lag * 0.7));
+                awaitingStart = false;
+            }
+            if (st === P.PLAYING) quietUntil = Math.min(quietUntil, performance.now() + 800);
+            lastState = st;
             renderScreen();
         });
         KN.player.on("error", () => {
@@ -313,28 +334,45 @@
         follow();
     }
 
+    function jumpTo(seconds) {
+        KN.player.seek(seconds);
+        jumps++;
+        awaitingStart = true;
+        quietUntil = performance.now() + 2500;
+        softAllowedAt = performance.now() + SOFT_REST_MS;
+    }
+
     function follow() {
         if (!screenMode || !playerReady || !sync) return renderScreen();
         const P = KN.player.STATE;
+        const now = performance.now();
         if (!sync.id) {
             if (loadedId) { KN.player.stop(); loadedId = null; }
             return renderScreen();
         }
         if (loadedId !== sync.id) {
             loadedId = sync.id;
-            quietUntil = performance.now() + 2500;
-            KN.player.play(sync.id, Math.max(0, expected() + (sync.playing ? 1 : 0)));
+            quietUntil = now + 3000;
+            softAllowedAt = now + SOFT_REST_MS;
+            awaitingStart = true;
+            KN.player.play(sync.id, Math.max(0, expected() + (sync.playing ? lead : 0)));
             if (!sync.playing) setTimeout(() => KN.player.pause(), 600);
             return renderScreen();
         }
         const st = KN.player.state();
         if (sync.playing && st !== P.PLAYING && st !== P.BUFFERING) KN.player.resume();
-        if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING)) KN.player.pause();
-        if (performance.now() >= quietUntil && st !== P.BUFFERING) {
-            const drift = KN.player.time() - expected();
-            if (Math.abs(drift) > DRIFT_MAX) {
-                KN.player.seek(expected() + (sync.playing ? SEEK_LEAD : 0));
-                quietUntil = performance.now() + 2000;
+        // Pause only once the main screen has stayed paused for a moment (a flicker mustn't stop this one).
+        if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING) && now - sync.changedAt > PAUSE_WAIT_MS) KN.player.pause();
+        if (now >= quietUntil && st !== P.BUFFERING) {
+            const drift = KN.player.time() - expected();   // + this screen is ahead, - behind
+            offset = drift;
+            if (sync.playing) {
+                const hard = Math.abs(drift) > DRIFT_HARD;
+                const soft = Math.abs(drift) > DRIFT_SOFT && now >= softAllowedAt;
+                if (hard || soft) jumpTo(expected() + lead);
+            } else if (Math.abs(drift) > 1) {
+                KN.player.seek(sync.t);   // paused on the same second as the main screen
+                quietUntil = now + 2000;
             }
         }
         renderScreen();
@@ -359,7 +397,10 @@
         else if (!room.hostOnline) note("Connected to the room · waiting for the main screen");
         else if (!playerReady) note("Connected · loading YouTube's player…");
         else if (!sync || !sync.id) note("Connected · waiting for a song");
-        else note("Following the main screen · " + (KN.player.isMuted() ? "muted (tap the video, then Unmute)" : "sound on"));
+        else {
+            const off = Math.abs(offset) < 0.05 ? "in step" : (offset < 0 ? "behind " : "ahead ") + Math.abs(offset).toFixed(1) + " s";
+            note("Following the main screen · " + (KN.player.isMuted() ? "muted" : "sound on") + " · " + off + " · jumps " + jumps + " · stalls " + stalls);
+        }
     }
 
     /* The video box is the largest 16:9 box that fits the window, worked out here (not in CSS) so

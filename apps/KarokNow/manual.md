@@ -261,6 +261,9 @@ Termux's other packages are older than its new Node.js. Type `pkg upgrade`, answ
 **Search works on one device but not another (for example, on mobile data)**
 On the device running the helper, stop it and type `node ~/KarokNow/karoknow-helper/check-search.mjs` (on a computer: `node check-search.mjs` in the karoknow-helper folder). It does one test search and says in plain words what went wrong. YouTube often refuses this kind of search on mobile data, where many people share one internet address; home Wi-Fi usually works. Meanwhile, singers can use **Manual search**.
 
+**The extra screen pauses or stutters every few seconds**
+The line at the bottom left shows how it's doing, for example "Following the main screen · muted · behind 0.3 s · jumps 1 · stalls 0". **Jumps** are how often this screen skipped to catch up with the main screen. **Stalls** are how often its own video stopped to load. Many stalls means the device or its connection can't keep up with the video: try a smaller window or another device, and check the main screen isn't pausing too. Many jumps is rare now: the screen learns how long it takes to restart and allows about a second of difference before jumping.
+
 **The extra screen (car, TV) is black**
 The line at the bottom left says what it's doing: connecting, waiting for the main screen, waiting for a song, or loading YouTube's player. If it says YouTube's player didn't load, or the page itself looks broken, the browser on that screen is probably too old (car screens and older TVs often have a very old Chrome). Update the browser from the device's app store if you can, or try another browser app. The extra screen needs the same internet that YouTube needs: the screen must be on a network with internet (for example, your phone's hotspot).
 
