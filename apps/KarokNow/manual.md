@@ -261,6 +261,14 @@ Termux's other packages are older than its new Node.js. Type `pkg upgrade`, answ
 **Search works on one device but not another (for example, on mobile data)**
 On the device running the helper, stop it and type `node ~/KarokNow/karoknow-helper/check-search.mjs` (on a computer: `node check-search.mjs` in the karoknow-helper folder). It does one test search and says in plain words what went wrong. YouTube often refuses this kind of search on mobile data, where many people share one internet address; home Wi-Fi usually works. Meanwhile, singers can use **Manual search**.
 
+**Some songs play on the main screen but not on the extra screen**
+The extra screen now says which song and shows YouTube's error number, and the line at the bottom left explains it:
+- **Error 150 or 101:** the uploader only allows the video on YouTube itself, or it needs a viewer who is **signed in to YouTube and age-verified** (many karaoke videos with explicit words are age-restricted). The main screen may be signed in, while the extra screen isn't. Open youtube.com in that screen's browser and sign in, then try again.
+- **Error 5:** that screen's browser can't play the video's format. Old car and TV browsers are the usual cause. Try another browser app, or another karaoke version of the song.
+- **Error 100:** the video was removed or made private.
+
+The extra screen keeps following, and plays the next song as soon as the main screen moves on.
+
 **The extra screen pauses or stutters every few seconds**
 The line at the bottom left shows how it's doing, for example "Following the main screen · muted · behind 0.3 s · jumps 1 · stalls 0". **Jumps** are how often this screen skipped to catch up with the main screen. **Stalls** are how often its own video stopped to load. Many stalls means the device or its connection can't keep up with the video: try a smaller window or another device, and check the main screen isn't pausing too. Many jumps is rare now: the screen learns how long it takes to restart and allows about a second of difference before jumping.
 

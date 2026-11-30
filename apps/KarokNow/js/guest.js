@@ -293,6 +293,15 @@
     let jumps = 0, stalls = 0, offset = 0;
     let lastState = -1;
     let barTimer = null;
+    let errorFor = null;         // video ID this screen could not play, and why
+    let errorCode = 0;
+    const ERROR_TEXT = {
+        2: "The video link isn't valid.",
+        5: "This browser can't play this video (the video format isn't supported here).",
+        100: "The video was removed or made private.",
+        101: "The uploader doesn't allow this video to play outside YouTube, or it needs a signed-in, age-verified viewer.",
+        150: "The uploader doesn't allow this video to play outside YouTube, or it needs a signed-in, age-verified viewer.",
+    };
 
     function expected() {
         if (!sync) return 0;
@@ -324,10 +333,10 @@
             lastState = st;
             renderScreen();
         });
-        KN.player.on("error", () => {
-            $("g-screen-small").textContent = "";
-            $("g-screen-big").textContent = "This song can't be shown on this screen.";
-            $("g-screen-overlay").hidden = false;
+        KN.player.on("error", (code) => {
+            errorFor = loadedId;
+            errorCode = code;
+            renderScreen();
         });
         await KN.player.init("g-player", { muted: true });
         playerReady = true;
@@ -352,6 +361,7 @@
         }
         if (loadedId !== sync.id) {
             loadedId = sync.id;
+            errorFor = null;
             quietUntil = now + 3000;
             softAllowedAt = now + SOFT_REST_MS;
             awaitingStart = true;
@@ -385,6 +395,10 @@
         let small = "", big = "";
         if (room && !room.hostOnline) big = "Waiting for the main screen…";
         else if (room && room.upNextSoon) { small = "Up next"; big = room.upNextSoon; }
+        else if (errorFor && sync && sync.id === errorFor) {
+            small = "Can't show this song on this screen · error " + errorCode;
+            big = (room && room.now && room.now.title) || "This song";
+        }
         else if (!sync || !sync.id) big = (room && room.idle) || "Waiting for a song…";
         $("g-screen-small").textContent = small;
         if (big) $("g-screen-big").textContent = big;
@@ -393,7 +407,8 @@
         $("g-unmute").textContent = muted ? "Unmute" : "Mute";
         $("g-unmute").classList.toggle("is-on", !muted);
         $("g-screen-status").textContent = room && room.hostOnline ? "Extra screen · following the main screen" : "Extra screen";
-        if (!room) note("Extra screen · connecting to the room…");
+        if (errorFor && sync && sync.id === errorFor && room && room.hostOnline) note("YouTube error " + errorCode + ": " + (ERROR_TEXT[errorCode] || "YouTube couldn't play this video here.") + " The main screen can still play it.");
+        else if (!room) note("Extra screen · connecting to the room…");
         else if (!room.hostOnline) note("Connected to the room · waiting for the main screen");
         else if (!playerReady) note("Connected · loading YouTube's player…");
         else if (!sync || !sync.id) note("Connected · waiting for a song");
