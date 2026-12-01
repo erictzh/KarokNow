@@ -286,6 +286,23 @@
     }
     function openSettings() { renderSettings(); $("g-set-back").hidden = false; $("g-set").hidden = false; }
     function closeSettings() { $("g-set-back").hidden = true; $("g-set").hidden = true; }
+    /* The room code in the settings is a link: it shows the QR code for joining (the same one the main screen shows). */
+    const PUBLIC_JOIN = "https://erictzh.github.io/KarokNow/join.html";
+    function showJoinQr() {
+        const code = (room && room.code) || me.code || "";
+        // Like the main screen: a normal https link that sends the phone on to the room, or (no internet) the room's own address.
+        const direct = !!(room && room.settings && room.settings.directQr);
+        const link = direct ? location.origin + "/join?code=" + code : PUBLIC_JOIN + "#h=" + location.host + "&c=" + code;
+        try { const q = qrcode(0, "M"); q.addData(link); q.make(); $("g-joinqr-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); } catch (e) { $("g-joinqr-qr").textContent = ""; }
+        $("g-joinqr-code").textContent = code;
+        $("g-joinqr-url").textContent = location.origin + "/join?code=" + code;
+        $("g-joinqr").hidden = false;
+        $("g-join-back").hidden = false;
+    }
+    function closeJoinQr() { $("g-joinqr").hidden = true; $("g-join-back").hidden = true; }
+    $("g-set-code").addEventListener("click", (e) => { e.preventDefault(); showJoinQr(); });
+    $("g-joinqr-close").addEventListener("click", closeJoinQr);
+    $("g-join-back").addEventListener("click", closeJoinQr);
     $("g-settings-btn").addEventListener("click", openSettings);
     $("g-set-close").addEventListener("click", closeSettings);
     $("g-set-back").addEventListener("click", closeSettings);

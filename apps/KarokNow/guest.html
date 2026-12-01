@@ -192,6 +192,18 @@
   </div>
 </div>
 
+<!-- Join QR (so someone else can scan and join) -->
+<div id="g-join-back" class="g-set-back" hidden></div>
+<div id="g-joinqr" class="g-set" role="dialog" aria-labelledby="g-joinqr-title" hidden>
+  <div class="g-set-head"><span id="g-joinqr-title">Join this room</span><button type="button" id="g-joinqr-close" aria-label="Close">&#10005;</button></div>
+  <div class="g-set-body g-code-body">
+    <div class="g-help">Others scan this with their phone's camera to join.</div>
+    <div id="g-joinqr-qr" class="g-code-qr"></div>
+    <div class="g-help">Room code <b id="g-joinqr-code"></b></div>
+    <div id="g-joinqr-url" class="g-code-url"></div>
+  </div>
+</div>
+
 <!-- Room settings (admins) -->
 <div id="g-set-back" class="g-set-back" hidden></div>
 <div id="g-set" class="g-set" role="dialog" aria-labelledby="g-set-title" hidden>
@@ -204,7 +216,7 @@
     <label class="g-set-select">Repeat
       <select id="g-set-repeat"><option value="off">Off</option><option value="one">This song</option><option value="all">All songs</option></select>
     </label>
-    <div class="g-help">Room code <b id="g-set-code"></b>. Who is here, and who is an admin, is on the People tab.</div>
+    <div class="g-help">Room code <a href="#" id="g-set-code" class="g-codelink" title="Show the QR code for joining this room"></a> (tap it to show the QR code others can scan to join). Who is here, and who is an admin, is on the People tab.</div>
   </div>
 </div>
 

@@ -1019,7 +1019,7 @@
             playlist: pl.name,
             shuffle: !!S.shuffle,
             guestControls: !!S.roomGuestControls,
-            settings: { pace: !!S.roomScreenPace, muted: !!S.mainMuted, repeat: S.repeat || "off" },
+            settings: { pace: !!S.roomScreenPace, muted: !!S.mainMuted, repeat: S.repeat || "off", directQr: !!S.roomDirectQr },
         };
     }
 
