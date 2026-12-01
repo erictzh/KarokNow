@@ -240,6 +240,9 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-toggle { padding: 10px 0; border-bottom: 1px solid var(--ui-border); align-items: flex-start; }
 .g-toggle small { display: block; color: var(--ui-fg-muted); font-size: 12px; margin-top: 2px; }
 .g-set-select { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; font-size: 14px; }
+.g-set-select input[type="number"] { width: 80px; min-height: 40px; text-align: center; font-size: 16px; background: var(--ui-bg-alt); color: var(--ui-fg); border: 1px solid var(--ui-border); border-radius: 8px; }
+.g-set-limit-help { margin: -4px 0 6px; }
+.g-limit-note { margin-bottom: 8px; color: var(--ui-accent-text); }
 .g-set-select select { min-height: 40px; font-size: 14px; background: var(--ui-bg-alt); color: var(--ui-fg); border: 1px solid var(--ui-border); border-radius: 8px; padding: 0 10px; }
 /* A short message at the bottom, so answers show whichever tab is open. */
 .g-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 40; padding: 10px 14px; border-radius: 10px; background: #2a211f; border: 1px solid var(--ui-border); font-size: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }

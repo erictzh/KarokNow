@@ -282,6 +282,7 @@
         set("g-set-pace", st.pace);
         set("g-set-shuffle", room.shuffle);
         if (document.activeElement !== $("g-set-repeat")) $("g-set-repeat").value = st.repeat || "off";
+        if (document.activeElement !== $("g-set-limit")) $("g-set-limit").value = String(st.songLimit || 0);
         $("g-set-code").textContent = room.code || me.code || "";
     }
     function openSettings() { renderSettings(); $("g-set-back").hidden = false; $("g-set").hidden = false; }
@@ -316,6 +317,7 @@
     setting("g-set-pace", "pace", () => $("g-set-pace").checked);
     setting("g-set-shuffle", "shuffle", () => $("g-set-shuffle").checked);
     setting("g-set-repeat", "repeat", () => $("g-set-repeat").value);
+    setting("g-set-limit", "songLimit", () => { const n = Math.max(0, Math.min(50, Math.floor(Number($("g-set-limit").value) || 0))); $("g-set-limit").value = String(n); return n; });
 
     /* The People tab (real admins): make others admin or a normal guest. */
     function renderPeople() {
@@ -375,6 +377,10 @@
         $("g-now-thumb").hidden = !now;
         if (now) $("g-now-thumb").src = KN.sources.thumbUrl(now.id);
         $("g-controls").hidden = !canControl();
+        const limit = (room.settings && room.settings.songLimit) || 0;
+        const mine = (room.queue || []).filter((s) => s.by && me.name && s.by.toLowerCase() === me.name.toLowerCase()).length;
+        $("g-limit-note").hidden = !(limit > 0 && !isAdmin());
+        $("g-limit-note").textContent = limit > 0 ? "Each guest can have " + limit + (limit === 1 ? " song" : " songs") + " waiting at a time. You have " + mine + " waiting." : "";
         $("g-toggle").innerHTML = room.playing ? ICON.pause : ICON.play;
         $("g-toggle").title = room.playing ? "Pause" : "Play";
         $("g-prev").innerHTML = ICON.prev;

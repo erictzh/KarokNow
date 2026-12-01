@@ -1001,6 +1001,15 @@
         return pl && pl.source === "local" ? pl : KN.playlist.localTarget();
     }
 
+    /* How many songs of this guest are waiting to play in the list guests add to (by who added them, or the name on the song). */
+    function pendingOf(pid, name) {
+        const pl = roomList();
+        const now = playingSong();
+        const i = now ? pl.songs.indexOf(now) : -1;
+        const n = String(name || "").toLowerCase();
+        return pl.songs.slice(i + 1).filter((s) => s.status !== "unplayable" && ((pid && s.ownerPid === pid) || (n && s.by && s.by.toLowerCase() === n))).length;
+    }
+
     function roomSnapshot() {
         const pl = playingList() || KN.playlist.current() || state.playlists[0];
         const now = playingSong();
@@ -1019,7 +1028,7 @@
             playlist: pl.name,
             shuffle: !!S.shuffle,
             guestControls: !!S.roomGuestControls,
-            settings: { pace: !!S.roomScreenPace, muted: !!S.mainMuted, repeat: S.repeat || "off", directQr: !!S.roomDirectQr },
+            settings: { pace: !!S.roomScreenPace, muted: !!S.mainMuted, repeat: S.repeat || "off", directQr: !!S.roomDirectQr, songLimit: S.roomSongLimit || 0 },
         };
     }
 
@@ -1095,6 +1104,11 @@
         if (r.action === "add") {
             const pl = roomList();
             if (pl.songs.some((x) => x.id === r.id)) return KN.room.reply(r.guest, "That song is already in the list.", false);
+            const limit = S.roomSongLimit || 0;
+            if (limit > 0 && !r.admin) {
+                const waiting = pendingOf(r.pid, r.name);
+                if (waiting >= limit) return KN.room.reply(r.guest, "You can have " + limit + (limit === 1 ? " song" : " songs") + " waiting at a time, and you have " + waiting + ". Add another once one of yours has played.", false);
+            }
             KN.playlist.addSongs(pl, [r.id], { [r.id]: { title: r.title, channel: r.channel, by: r.name, ownerPid: r.pid } });
             const now = playingSong();
             const from = now && playingList() === pl ? pl.songs.indexOf(now) + 1 : 0;
@@ -1117,6 +1131,7 @@
             else if (r.key === "muted") { S.mainMuted = !!v; applySound(); renderSound(); }
             else if (r.key === "shuffle") { S.shuffle = !!v; renderModes(); }
             else if (r.key === "repeat" && ["off", "one", "all"].includes(v)) { S.repeat = v; renderModes(); }
+            else if (r.key === "songLimit" && Number.isInteger(v) && v >= 0 && v <= 50) { S.roomSongLimit = v; }
             else return deny("Unknown setting.");
             save();
             renderRoom();
@@ -1152,6 +1167,7 @@
         const st = KN.room.status;
         $("kn-room-toggle").checked = st.open;
         $("kn-room-controls").checked = !!S.roomGuestControls;
+        if (document.activeElement !== $("kn-room-limit")) $("kn-room-limit").value = String(S.roomSongLimit || 0);
         $("kn-room-pace").checked = !!S.roomScreenPace;
         $("kn-room-pace-warn").hidden = !(S.roomScreenPace && st.connected && st.helperHasPace === false);
         $("kn-room-directqr").checked = !!S.roomDirectQr;
@@ -1443,6 +1459,13 @@
             else { S.roomOpen = false; save(); KN.room.stop(); }
         });
         $("kn-room-pace").addEventListener("change", (e) => { S.roomScreenPace = e.target.checked; save(); if (!e.target.checked) KN.player.rate(1); sendSync(); });
+        $("kn-room-limit").addEventListener("change", (e) => {
+            const n = Math.max(0, Math.min(50, Math.floor(Number(e.target.value) || 0)));
+            S.roomSongLimit = n;
+            e.target.value = String(n);
+            save();
+            publishRoom();
+        });
         $("kn-room-controls").addEventListener("change", (e) => { S.roomGuestControls = e.target.checked; save(); publishRoom(); });
         $("kn-room-directqr").addEventListener("change", (e) => { S.roomDirectQr = e.target.checked; save(); renderRoom(); });
         $("kn-room-newcode").addEventListener("click", () => openRoom(true));

@@ -217,6 +217,11 @@ assert.equal(host2.last("guests").data.people.find((x) => x.pid === benRec.pid).
 // Settings from an admin phone
 await wait(1600);
 assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "bogus", value: true })).status, 400, "unknown settings are refused");
+assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "songLimit", value: -1 })).status, 400, "a negative limit is refused");
+await wait(1600);
+assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "songLimit", value: 1.5 })).status, 400, "a half song is refused");
+await wait(1600);
+assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "songLimit", value: 3 })).status, 200, "an admin may set the limit");
 await wait(1600);
 assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "repeat", value: "all" })).status, 200, "an admin may change a setting");
 await wait(100);

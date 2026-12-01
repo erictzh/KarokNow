@@ -359,6 +359,9 @@ body.kn-resizing iframe { pointer-events: none; }
     font: inherit; font-size: 14px; line-height: 1.4;
     color: var(--ui-fg); background: var(--ui-bg-alt); border: 1px solid var(--ui-border); border-radius: 8px;
 }
+.kn-limit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
+.kn-limit-row small { color: var(--ui-fg-muted); }
+.kn-limit-row input { width: 72px; min-height: 36px; text-align: center; }
 .kn-people { display: flex; flex-direction: column; gap: 6px; }
 .kn-people:empty { display: none; }
 .kn-person { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg-card); }

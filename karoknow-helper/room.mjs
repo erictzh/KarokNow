@@ -416,9 +416,11 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             if (["toggle", "next", "prev", "restart"].includes(action) && !(admin || owner)) { json(res, 403, { error: "You can use these buttons while one of your own songs is playing." }); return true; }
             if (action === "setting") {
                 // Only these settings, with sane values; "everyone is an admin" needs a real admin (it is a kind of promoting).
-                const SETTINGS = { everyoneAdmin: "bool", pace: "bool", muted: "bool", shuffle: "bool", repeat: ["off", "one", "all"] };
+                const SETTINGS = { everyoneAdmin: "bool", pace: "bool", muted: "bool", shuffle: "bool", repeat: ["off", "one", "all"], songLimit: "count" };
                 const rule = SETTINGS[body.key];
-                const valid = rule === "bool" ? typeof body.value === "boolean" : Array.isArray(rule) && rule.includes(body.value);
+                const valid = rule === "bool" ? typeof body.value === "boolean"
+                    : rule === "count" ? Number.isInteger(body.value) && body.value >= 0 && body.value <= 50
+                    : Array.isArray(rule) && rule.includes(body.value);
                 if (!valid) { json(res, 400, { error: "Unknown setting." }); return true; }
                 if (body.key === "everyoneAdmin" ? !isRealAdmin(gst) : !admin) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
             }

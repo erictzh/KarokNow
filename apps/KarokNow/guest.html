@@ -66,6 +66,7 @@
     </div>
 
     <div id="g-pane-add" class="g-card" role="tabpanel" aria-labelledby="g-tab-add">
+      <div id="g-limit-note" class="g-help g-limit-note" hidden></div>
       <div class="g-row">
         <input type="text" id="g-search" placeholder="Song or singer" autocomplete="off" enterkeyhint="search" aria-label="Song or singer">
         <button type="button" id="g-search-btn" class="btn-solid">Search</button>
@@ -213,6 +214,10 @@
     <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-sound"><span class="toggle-slider"></span></span><span>Sound from the main screen<small>Turn off when another screen (the car) plays the sound.</small></span></label>
     <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-pace"><span class="toggle-slider"></span></span><span>The extra screen (TV) sets the pace<small>The main screen follows the TV, so the TV never jumps.</small></span></label>
     <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-shuffle"><span class="toggle-slider"></span></span><span>Shuffle</span></label>
+    <label class="g-set-select">Songs a normal guest can have waiting
+      <input type="number" id="g-set-limit" min="0" max="50" step="1" value="0" inputmode="numeric" aria-label="Songs a normal guest can have waiting (0 means no limit)">
+    </label>
+    <div class="g-help g-set-limit-help">0 means no limit. 1 means one at a time, 2 means two, and so on. Admins are not limited.</div>
     <label class="g-set-select">Repeat
       <select id="g-set-repeat"><option value="off">Off</option><option value="one">This song</option><option value="all">All songs</option></select>
     </label>
