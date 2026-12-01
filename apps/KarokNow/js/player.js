@@ -242,6 +242,14 @@
         if (BRIDGED) return mirror.state === STATE.PLAYING ? mirror.t + (performance.now() - mirror.at) / 1000 : mirror.t;
         try { return yt.getCurrentTime() || 0; } catch (e) { return 0; }
     }
+    /* Speed (1 = normal). Used by extra screens to catch up or wait gently, without jumping. */
+    let curRate = 1;
+    function rate(r) {
+        if (!ready || r === curRate) return;
+        curRate = r;
+        if (BRIDGED) { sendCmd({ cmd: "rate", r: r }); return; }
+        try { yt.setPlaybackRate(r); } catch (e) { /* not offered for this video */ }
+    }
     function seek(t) {
         if (!ready) return;
         if (BRIDGED) { sendCmd({ cmd: "seek", t: Math.max(0, t) }); mirror.t = Math.max(0, t); mirror.at = performance.now(); return; }
@@ -268,7 +276,7 @@
     function readPlaylist(listId, timeoutMs) { return BRIDGED ? readPlaylistBridge(listId, timeoutMs) : readPlaylistDirect(listId, timeoutMs); }
 
     KN.player = {
-        init, play, cue, stop, pause, resume, restart, state, time, seek, mute, unmute, isMuted, currentId, videoData, readPlaylist, on, STATE, loadApi,
+        init, play, cue, stop, pause, resume, restart, state, time, seek, rate, mute, unmute, isMuted, currentId, videoData, readPlaylist, on, STATE, loadApi,
         get bridged() { return BRIDGED; },
     };
 })();

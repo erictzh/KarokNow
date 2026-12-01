@@ -58,6 +58,7 @@
             case "pause": P.pause(); break;
             case "resume": P.resume(); break;
             case "seek": P.seek(Number(m.t) || 0); break;
+            case "rate": P.rate(Number(m.r) || 1); break;
             case "mute": P.mute(); break;
             case "unmute": P.unmute(); break;
             case "readPlaylist":

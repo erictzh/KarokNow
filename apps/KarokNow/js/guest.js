@@ -286,6 +286,8 @@
        than DRIFT_MAX seconds away. */
     const DRIFT_SOFT = 1.0;      // seconds apart before a gentle jump...
     const DRIFT_HARD = 3.0;      // ...and before an immediate one (after a long stall, an ad, a new song)
+    const NUDGE_START = 0.6;     // seconds apart before this screen speeds up or slows down a little...
+    const NUDGE_STOP = 0.2;      // ...until it is this close again
     const SOFT_REST_MS = 6000;   // after a jump, wait this long before another gentle one
     const PAUSE_WAIT_MS = 700;   // the main screen must stay paused this long before this one pauses
     let lead = 0.5;              // aim this many seconds ahead when jumping: restarting takes a moment. Learned per screen.
@@ -371,6 +373,7 @@
             quietUntil = now + 3000;
             softAllowedAt = now + SOFT_REST_MS;
             awaitingStart = true;
+            KN.player.rate(1);
             KN.player.play(sync.id, Math.max(0, expected() + (sync.playing ? lead : 0)));
             if (!sync.playing) setTimeout(() => KN.player.pause(), 600);
             return renderScreen();
@@ -379,13 +382,17 @@
         if (sync.playing && st !== P.PLAYING && st !== P.BUFFERING) KN.player.resume();
         // Pause only once the main screen has stayed paused for a moment (a flicker mustn't stop this one).
         if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING) && now - sync.changedAt > PAUSE_WAIT_MS) KN.player.pause();
+        if (!sync.playing) KN.player.rate(1);
         if (now >= quietUntil && st !== P.BUFFERING) {
             const drift = KN.player.time() - expected();   // + this screen is ahead, - behind
             offset = drift;
             if (sync.playing) {
+                // Small differences are fixed by playing a little faster or slower (no jump, so no buffering
+                // wheel); only a big difference (after a stall, an ad, a new song) makes a jump.
                 const hard = Math.abs(drift) > DRIFT_HARD;
-                const soft = Math.abs(drift) > DRIFT_SOFT && now >= softAllowedAt;
-                if (hard || soft) jumpTo(expected() + lead);
+                if (hard) { KN.player.rate(1); jumpTo(expected() + lead); }
+                else if (Math.abs(drift) > NUDGE_START) KN.player.rate(drift < 0 ? 1.25 : 0.75);
+                else if (Math.abs(drift) < NUDGE_STOP) KN.player.rate(1);
             } else if (Math.abs(drift) > 1) {
                 KN.player.seek(sync.t);   // paused on the same second as the main screen
                 quietUntil = now + 2000;
