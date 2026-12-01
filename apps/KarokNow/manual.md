@@ -105,13 +105,21 @@ Next time, just press **Start the helper** in Settings, or double-click **start-
 ### Set it up on an Android tablet or phone
 
 1. Install **Termux** from F-Droid: https://f-droid.org/packages/com.termux/ (not the Play Store version, which is out of date).
-2. Open Termux and type these lines one at a time, pressing Enter after each:
+2. Open Termux and run these three commands **one at a time**. Copy the first, paste it into Termux, press Enter and wait for it to finish; then do the same with the next:
 
    ```
    pkg install git
+   ```
+
+   ```
    git clone https://github.com/erictzh/KarokNow
+   ```
+
+   ```
    bash KarokNow/karoknow-helper/setup-termux.sh
    ```
+
+   The last one takes a few minutes and ends with "Done."
 
 3. **Home-screen button:** install **Termux:Widget** from F-Droid, add its widget to your home screen, and tap **KarokNow-helper** whenever you want the helper.
 4. **Optional:** install **Termux:Boot** from F-Droid and open it once, and the helper starts by itself when the device turns on.
