@@ -239,7 +239,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 const text = String(body.text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, limits.maxLyricsChars ?? 20000);
                 if (!text) { json(res, 400, { error: "There are no words to show." }); return true; }
                 room.lyricsRev++;
-                room.lyrics = { text, songId: room.lastSync ? room.lastSync.data.id : "", by: (g && g.name) || "", pos: num(body.pos, 0, 1, 0), auto: !!body.auto, secs: num(body.secs, 20, 1800, 240), lh: num(body.lh, 1, 3, 1.5), bg: num(body.bg, 0, 1, 0.72), at: t };
+                room.lyrics = { text, songId: isHost && body.songId ? clean(body.songId, 11) : (room.lastSync ? room.lastSync.data.id : ""), by: (g && g.name) || "", pos: num(body.pos, 0, 1, 0), auto: !!body.auto, secs: num(body.secs, 20, 1800, 240), lh: num(body.lh, 1, 3, 1.5), bg: num(body.bg, 0, 1, 0.72), at: t };
                 tellLyrics(true, who);
             } else if (action === "move") {
                 if (!room.lyrics || Number(body.rev) !== room.lyricsRev) { json(res, 409, { error: "The words changed." }); return true; }
@@ -269,7 +269,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             const t = now();
             if (t - (room.lastRequest.get(id) || 0) < limits.guestRequestGapMs) { json(res, 429, { error: "Slow down a little and try again." }); return true; }
             const action = body.action;
-            if (!["add", "toggle", "next"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
+            if (!["add", "toggle", "next", "prev", "restart", "savelyrics"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
             if (action === "add" && !ID_RE.test(String(body.id || ""))) { json(res, 400, { error: "That isn't a YouTube video." }); return true; }
             room.lastRequest.set(id, t);
             push(room.host, "request", {

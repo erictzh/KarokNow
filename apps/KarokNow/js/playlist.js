@@ -104,6 +104,35 @@
         changed();
     }
 
+    /* Words saved with a song (null removes them). */
+    function setLyrics(pl, id, ly) {
+        const s = byId(pl, id);
+        if (!s) return false;
+        const clean = ly && KN.storage.cleanLyrics(ly);
+        if (clean) s.lyrics = clean; else delete s.lyrics;
+        changed();
+        return true;
+    }
+    /* The saved words for a song, from this playlist first, else from the same video in any other playlist. */
+    function findLyrics(id, pl) {
+        const own = pl && byId(pl, id);
+        if (own && own.lyrics) return own.lyrics;
+        for (const p of state.playlists) { const s = byId(p, id); if (s && s.lyrics) return s.lyrics; }
+        return null;
+    }
+    /* Copy a song (with its words) into another playlist. Returns "added" or "dupe". */
+    function copySong(to, song) {
+        if (to.songs.some((s) => s.id === song.id)) return "dupe";
+        const c = { id: song.id, title: song.title || "", channel: song.channel || "", status: song.status || "unknown" };
+        if (song.by) c.by = song.by;
+        const ly = song.lyrics || findLyrics(song.id);
+        if (ly) c.lyrics = { ...ly };
+        to.songs.push(c);
+        changed();
+        if (!c.title) fillTitles(to, [c.id]);
+        return "added";
+    }
+
     function moveSong(pl, from, to) {
         if (from === to || from < 0 || to < 0 || from >= pl.songs.length || to >= pl.songs.length) return;
         const [s] = pl.songs.splice(from, 1);
@@ -272,12 +301,40 @@
             text.append(t, c);
             li.appendChild(text);
 
+            if (opts.queued && opts.queued.indexOf(s.id) >= 0) {
+                const q = document.createElement("span");
+                q.className = "kn-song-pill is-next";
+                q.textContent = "Next";
+                q.title = "Plays next";
+                li.appendChild(q);
+            }
+            if (s.lyrics) {
+                const l = document.createElement("span");
+                l.className = "kn-song-pill";
+                l.textContent = "Lyrics";
+                l.title = "Has saved words";
+                li.appendChild(l);
+            }
+
             if (s.status === "unplayable") {
                 const w = document.createElement("span");
                 w.className = "kn-song-warn";
                 w.textContent = "⚠";
                 w.title = "This video can't be played inside other sites (or was removed). It is skipped.";
                 li.appendChild(w);
+            }
+
+            if (opts.onMenu) {
+                const m = document.createElement("button");
+                m.type = "button";
+                m.className = "kn-song-more";
+                m.textContent = "\u22EE";
+                m.title = "More: play next, add to a playlist, lyrics";
+                m.setAttribute("aria-haspopup", "menu");
+                m.setAttribute("aria-label", "More for " + songLabel(s));
+                m.addEventListener("pointerdown", (e) => e.stopPropagation());
+                m.addEventListener("click", (e) => { e.stopPropagation(); opts.onMenu(s, m); });
+                li.appendChild(m);
             }
 
             if (editable) {
@@ -348,7 +405,7 @@
 
     KN.playlist = {
         init, find, current, byId, create, rename, remove, localTarget, addSongs, fillMissing,
-        removeSong, moveSong, learnTitle, markUnplayable, loadYouTube, importToLocal,
+        removeSong, moveSong, setLyrics, findLyrics, copySong, learnTitle, markUnplayable, loadYouTube, importToLocal,
         nextSong, prevSong, pushHistory, render, songLabel,
     };
 })();

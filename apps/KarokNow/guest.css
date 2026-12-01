@@ -116,7 +116,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* ---- Extra screen: the video, following the main screen ----
    Written for old browsers too (car screens, old TVs): only long-supported properties, no
    inset / aspect-ratio / container units / min() / clamp(). The video box is sized by guest.js (fitVideo). */
-.g-screen-btn { width: 100%; }
+/* The player buttons: previous, play / pause, next, start again. */
+.g-player { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
+.g-player[hidden] { display: none; }
+.g-pbtn { flex: 0 0 auto; width: 56px; height: 52px; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; }
+.g-pbtn svg { width: 22px; height: 22px; fill: currentColor; }
+.g-pbtn-main { width: 80px; height: 56px; }
+.g-pbtn-main svg { width: 28px; height: 28px; }
+/* "Show the video on this device" lives in the gear pop-up, as a small link, and only once in a room. */
+.g-screen-link { display: none; }
+body.g-in-room .g-screen-link { display: block; }
 body.g-screen-on { overflow: hidden; background: #000; }
 body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, body.g-screen-on .zn-display { display: none !important; }
 .g-screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: #000; }
@@ -213,4 +222,6 @@ body.g-ly-lock { overflow: hidden; }
 #g-ly-live.is-full .g-ly-view { flex: 1 1 auto; height: auto; min-height: 200px; }
 #g-ly-live.is-full .g-ly-head .g-label { display: none; }
 #g-ly-live.is-full .g-ly-head { justify-content: flex-end; }
-#g-ly-live.is-full #g-ly-change, #g-ly-live.is-full #g-ly-clear, #g-ly-live.is-full #g-ly-by { display: none; }
+#g-ly-live.is-full #g-ly-change, #g-ly-live.is-full #g-ly-clear, #g-ly-live.is-full #g-ly-save, #g-ly-live.is-full #g-ly-by { display: none; }
+.g-ly-btns { flex-wrap: wrap; }
+.g-ly-btns button { min-width: 30%; }

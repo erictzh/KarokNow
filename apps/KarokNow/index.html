@@ -55,6 +55,13 @@
           <button type="button" id="kn-ly-hide" class="kn-ly-x" title="Hide the words (they come back with the next ones)" aria-label="Hide the words">&#10005;</button>
           <div id="kn-ly-box" class="kn-ly-box"></div>
           <div id="kn-ly-by" class="kn-ly-tag"></div>
+          <div class="kn-ly-ctl">
+            <button type="button" id="kn-ly-auto" class="kn-ly-btn">Start scrolling</button>
+            <button type="button" id="kn-ly-slower" class="kn-ly-btn" title="Scroll slower">Slower</button>
+            <button type="button" id="kn-ly-faster" class="kn-ly-btn" title="Scroll faster">Faster</button>
+            <button type="button" id="kn-ly-top" class="kn-ly-btn">Top</button>
+            <button type="button" id="kn-ly-save" class="kn-ly-btn" title="Keep these words (and the speed, spacing and darkness) with the song that is playing">Save to this song</button>
+          </div>
         </div>
         <div id="kn-upnext" class="kn-overlay kn-upnext" hidden>
           <div class="kn-overlay-small">Up next</div>
@@ -143,6 +150,28 @@
     <ol id="kn-songs" class="kn-songs" aria-label="Songs"></ol>
   </section>
 </main>
+
+<!-- Row menu (the three dots on a song) -->
+<div id="kn-rowpop" class="kn-pop kn-rowpop" role="menu" hidden></div>
+
+<!-- Words for a song -->
+<div id="kn-ly-dlg-back" class="kn-modal-back" hidden></div>
+<div id="kn-ly-dlg" class="kn-modal" role="dialog" aria-labelledby="kn-ly-dlg-title" hidden>
+  <div class="kn-modal-head">
+    <span id="kn-ly-dlg-title">Lyrics</span>
+    <button type="button" id="kn-ly-dlg-close" class="kn-x" aria-label="Close">&#10005;</button>
+  </div>
+  <div class="kn-modal-body">
+    <div id="kn-ly-dlg-song" class="kn-help"></div>
+    <textarea id="kn-ly-dlg-text" class="kn-ly-textarea" rows="12" placeholder="Paste or type the words here" aria-label="Lyrics" spellcheck="false"></textarea>
+    <div class="kn-paste-row">
+      <button type="button" id="kn-ly-dlg-save" class="btn-solid">Save</button>
+      <button type="button" id="kn-ly-dlg-remove">Remove the words</button>
+      <button type="button" id="kn-ly-dlg-cancel">Cancel</button>
+    </div>
+    <div class="kn-help">They show on this screen and every extra screen whenever this song plays. A singer's phone can scroll them.</div>
+  </div>
+</div>
 
 <!-- Settings -->
 <div id="kn-overlay" class="kn-modal-back" hidden></div>

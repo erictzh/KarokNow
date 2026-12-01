@@ -164,5 +164,8 @@
         return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
     }
 
-    KN.room = { start, stop, publish, reply, sync, joinUrl, qrUrl, qrSvg, status, loadWifi };
+    /* The main screen's own words (saved with a song) and its scrolling: goes to the helper, which tells every screen and phone. */
+    function lyrics(action, body) { return send("/room/lyrics", { action, ...(body || {}) }); }
+
+    KN.room = { start, stop, publish, reply, sync, lyrics, joinUrl, qrUrl, qrSvg, status, loadWifi };
 })();

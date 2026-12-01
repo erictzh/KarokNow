@@ -85,11 +85,14 @@
             setTabCount(0);
             return;
         }
+        closeRowMenu();
         KN.playlist.render($("kn-songs"), {
             currentId: playing.plId === view.id ? playing.songId : null,
             onPlay: (id) => playSong(view.id, id),
             onRemove: (id) => KN.playlist.removeSong(view, id),
             onReorder: (from, to) => KN.playlist.moveSong(view, from, to),
+            onMenu: (song, btn) => openRowMenu({ song, plId: view.id }, btn),
+            queued: nextQueue.filter((q) => q.plId === view.id).map((q) => q.id),
         });
         const bad = view.songs.filter((s) => s.status === "unplayable").length;
         setTabCount(view.songs.length);
@@ -182,11 +185,41 @@
         const s = KN.playlist.byId(pl, songId);
         if (!s) return;
         playing = { plId, songId };
+        nextQueue = nextQueue.filter((q) => q.id !== songId);
         KN.playlist.pushHistory(songId);
         $("kn-empty").hidden = true;
         KN.player.play(songId);
+        showSavedLyrics(songId, plId);
         renderSongs();
         renderNow();
+    }
+
+    /* ---- Play next: songs lined up to come before the usual order (kept while this page stays open) ---- */
+    let nextQueue = [];   // [{ plId, id }]
+    function takeQueued() {
+        while (nextQueue.length) {
+            const q = nextQueue.shift();
+            const pl = KN.playlist.find(q.plId);
+            const s = pl && KN.playlist.byId(pl, q.id);
+            if (s && s.status !== "unplayable") return { pl, s };
+        }
+        return null;
+    }
+    function queuedSongs() {
+        return nextQueue.map((q) => KN.playlist.byId(KN.playlist.find(q.plId), q.id)).filter(Boolean);
+    }
+    function queueNext(plId, songId) {
+        if (IS_REMOTE) return send({ t: "cmd", cmd: "playnext", plId, songId });
+        const pl = KN.playlist.find(plId);
+        const s = pl && KN.playlist.byId(pl, songId);
+        if (!s) return;
+        if (!playing.songId) { playSong(plId, songId); return; } // nothing is playing: just start it
+        if (s.id === playing.songId) { toast("That song is playing now."); return; }
+        nextQueue = nextQueue.filter((q) => q.id !== songId);
+        nextQueue.push({ plId, id: songId });
+        toast("\"" + KN.playlist.songLabel(s) + "\" plays next" + (nextQueue.length > 1 ? " (number " + nextQueue.length + " in line)." : "."));
+        renderSongs();
+        publishRoom();
     }
 
     function stopAtEnd() {
@@ -201,11 +234,14 @@
 
     /* auto: the song ended (or failed) by itself. */
     function goNext(auto) {
-        const pl = playingList() || KN.playlist.current();
-        if (!pl) return;
-        const next = KN.playlist.nextSong(pl, playing.songId, auto);
+        let pl = playingList() || KN.playlist.current();
+        const queued = takeQueued();
+        if (!pl && !queued) return;
+        let next;
+        if (queued) { pl = queued.pl; next = queued.s; }
+        else next = KN.playlist.nextSong(pl, playing.songId, auto);
         if (!next) return stopAtEnd();
-        if (auto && next.id === playing.songId) { KN.player.restart(); return; }
+        if (auto && !queued && next.id === playing.songId) { KN.player.restart(); return; }
         if (!auto) return playSong(pl.id, next.id);
         // Between songs: show "Up next" for a moment.
         $("kn-upnext-title").textContent = KN.playlist.songLabel(next);
@@ -599,7 +635,18 @@
                 msg($("kn-add-msg"), describeAdd({ pl: target, ...res }), !res.added.length);
                 if (res.added.length) b.disabled = true;
             });
-            box.appendChild(b);
+            const row = document.createElement("div");
+            row.className = "kn-result-row";
+            const m = document.createElement("button");
+            m.type = "button";
+            m.className = "kn-song-more";
+            m.textContent = "\u22EE";
+            m.title = "More: play next, add to a playlist";
+            m.setAttribute("aria-haspopup", "menu");
+            m.setAttribute("aria-label", "More for " + r.title);
+            m.addEventListener("click", () => openRowMenu({ song: { id: r.id, title: r.title, channel: r.channel }, fromSearch: true }, m));
+            row.append(b, m);
+            box.appendChild(row);
         }
     }
 
@@ -926,6 +973,7 @@
                 setPopped(false);
             } else if (m.t === "cmd") {
                 if (m.cmd === "play") playSong(m.plId, m.songId);
+                else if (m.cmd === "playnext") queueNext(m.plId, m.songId);
                 else if (m.cmd === "toggle") togglePlay();
                 else if (m.cmd === "next") nextPressed();
                 else if (m.cmd === "prev") goPrev();
@@ -958,7 +1006,8 @@
         const now = playingSong();
         const st = KN.player.state();
         const i = now ? pl.songs.indexOf(now) : -1;
-        const upcoming = pl.songs.slice(i + 1).filter((x) => x.status !== "unplayable");
+        const lined = queuedSongs();
+        const upcoming = lined.concat(pl.songs.slice(i + 1).filter((x) => x.status !== "unplayable" && lined.indexOf(x) < 0));
         const n = upNext && KN.playlist.byId(KN.playlist.find(upNext.plId), upNext.id);
         return {
             now: now ? { id: now.id, title: now.title || "", channel: now.channel || "", by: now.by || "" } : null,
@@ -1054,9 +1103,16 @@
             toast(who + " added " + (r.title ? "\"" + r.title + "\"" : "a song") + ".");
             return;
         }
+        if (r.action === "savelyrics") {
+            const s = saveShownLyrics();
+            if (s) toast(who + " saved the words with \"" + KN.playlist.songLabel(s) + "\".");
+            return KN.room.reply(r.guest, s ? "Saved the words with \"" + KN.playlist.songLabel(s) + "\". They will come up by themselves next time." : "Nothing to save right now. Start the song first.", !!s);
+        }
         if (!S.roomGuestControls) return KN.room.reply(r.guest, "Only the host can pause or skip songs.", false);
         if (r.action === "toggle") { togglePlay(); KN.room.reply(r.guest, "Done."); }
         else if (r.action === "next") { nextPressed(); KN.room.reply(r.guest, "Skipped to the next song."); toast(who + " skipped to the next song."); }
+        else if (r.action === "prev") { goPrev(); KN.room.reply(r.guest, "Went back."); }
+        else if (r.action === "restart") { restartPressed(); KN.room.reply(r.guest, "Started the song again."); }
     }
 
     function renderRoom() {
@@ -1129,19 +1185,174 @@
         publishRoom();
     }
 
-    /* Words (lyrics) a singer pasted on a phone: shown over the right half of the video, scrolling as the phone scrolls. */
-    const lyricsView = KN.lyrics.mount($("kn-ly-box"), { scale: 0.04, panel: $("kn-lyrics") });
+    /* ---- The three dots on a song: play next, add to a playlist, lyrics ---- */
+    var rowCtx = null;   // { song, plId (a song in a playlist) or fromSearch, btn }
+    function closeRowMenu() {
+        rowCtx = null;
+        const pop = $("kn-rowpop");
+        if (pop) { pop.hidden = true; pop.textContent = ""; }
+    }
+    function placeRowMenu(btn) {
+        const pop = $("kn-rowpop");
+        pop.hidden = false;
+        const r = btn.getBoundingClientRect();
+        const w = pop.offsetWidth, h = pop.offsetHeight;
+        const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+        let top = r.bottom + 4;
+        if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+        pop.style.left = left + "px";
+        pop.style.top = top + "px";
+    }
+    function openRowMenu(ctx, btn) {
+        if (rowCtx && rowCtx.btn === btn) return closeRowMenu();
+        closePop();
+        rowCtx = { song: ctx.song, plId: ctx.plId || null, fromSearch: !!ctx.fromSearch, btn };
+        fillRowMenu();
+        placeRowMenu(btn);
+        const first = $("kn-rowpop").querySelector(".kn-pop-item");
+        if (first) first.focus();
+    }
+    /* A song from search results isn't in a playlist yet: it goes into the playlist being looked at (or the first local one). */
+    function targetPlaylist() { return KN.playlist.localTarget(); }
+    function addToPlaylist(pl, c) {
+        const s = c.song;
+        const label = s.title || KN.playlist.songLabel(s);
+        let res;
+        if (c.fromSearch) res = KN.playlist.addSongs(pl, [s.id], { [s.id]: s }).added.length ? "added" : "dupe";
+        else res = KN.playlist.copySong(pl, s);
+        toast(res === "added" ? "Added \"" + label + "\" to \"" + pl.name + "\"." : "\"" + label + "\" is already in \"" + pl.name + "\".");
+        renderSongs();
+    }
+    function fillRowMenu() {
+        const c = rowCtx, s = c.song, pop = $("kn-rowpop");
+        pop.textContent = "";
+        popTitle(pop, s.title || KN.playlist.songLabel(s));
+        popItem(pop, "Play next", () => {
+            closeRowMenu();
+            if (c.fromSearch) { const pl = targetPlaylist(); KN.playlist.addSongs(pl, [s.id], { [s.id]: s }); queueNext(pl.id, s.id); } else queueNext(c.plId, s.id);
+        });
+        if (c.fromSearch) popItem(pop, "Add to current playlist", () => { closeRowMenu(); addToPlaylist(targetPlaylist(), c); });
+        popItem(pop, "Add to playlist…", () => fillPlaylistChooser());
+        if (!c.fromSearch) {
+            popLine(pop);
+            popItem(pop, s.lyrics ? "Edit lyrics" : "Add lyrics", () => openLyricsDialog(c.plId, s));
+            if (s.lyrics) popItem(pop, "Remove lyrics", () => { const pl = KN.playlist.find(c.plId); KN.playlist.setLyrics(pl, s.id, null); closeRowMenu(); toast("Removed the words."); if (playing.songId === s.id) clearShownLyrics(); }, { danger: true });
+        }
+        placeRowMenu(c.btn);
+    }
+    function fillPlaylistChooser() {
+        const c = rowCtx, pop = $("kn-rowpop");
+        pop.textContent = "";
+        popTitle(pop, "Add to which playlist?");
+        for (const p of state.playlists.filter((x) => x.source === "local")) {
+            const has = p.songs.some((x) => x.id === c.song.id);
+            popItem(pop, p.name, () => { closeRowMenu(); addToPlaylist(p, c); }, { note: has ? "already there" : String(p.songs.length) });
+        }
+        popLine(pop);
+        popItem(pop, "+ New playlist…", () => {
+            const name = prompt("Name of the new playlist:", "New playlist");
+            if (name === null) return;
+            const keep = S.currentPlaylistId;
+            const pl = KN.playlist.create(name.trim() || "New playlist", "local");
+            S.currentPlaylistId = keep; // the list on screen stays as it was
+            save();
+            closeRowMenu();
+            addToPlaylist(pl, c);
+            renderAll();
+        });
+        placeRowMenu(c.btn);
+    }
+    document.addEventListener("pointerdown", (e) => { if (rowCtx && !$("kn-rowpop").contains(e.target)) closeRowMenu(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rowCtx) { const b = rowCtx.btn; closeRowMenu(); b.focus(); } });
+    window.addEventListener("resize", () => closeRowMenu());
+    document.addEventListener("scroll", () => closeRowMenu(), true);
+
+    /* Words for a song, typed or pasted here. */
+    var lyDlg = null;   // { plId, id }
+    function openLyricsDialog(plId, song) {
+        closeRowMenu();
+        lyDlg = { plId, id: song.id };
+        $("kn-ly-dlg-song").textContent = KN.playlist.songLabel(song);
+        $("kn-ly-dlg-text").value = song.lyrics ? song.lyrics.text : "";
+        $("kn-ly-dlg-remove").hidden = !song.lyrics;
+        $("kn-ly-dlg-back").hidden = false;
+        $("kn-ly-dlg").hidden = false;
+        setTimeout(() => $("kn-ly-dlg-text").focus(), 50);
+    }
+    function closeLyricsDialog() { lyDlg = null; $("kn-ly-dlg").hidden = true; $("kn-ly-dlg-back").hidden = true; }
+    $("kn-ly-dlg-close").addEventListener("click", closeLyricsDialog);
+    $("kn-ly-dlg-cancel").addEventListener("click", closeLyricsDialog);
+    $("kn-ly-dlg-back").addEventListener("click", closeLyricsDialog);
+    $("kn-ly-dlg-save").addEventListener("click", () => {
+        const text = $("kn-ly-dlg-text").value.trim();
+        if (!text) return toast("Paste or type the words first.");
+        const pl = KN.playlist.find(lyDlg.plId), s = pl && KN.playlist.byId(pl, lyDlg.id);
+        if (!s) return closeLyricsDialog();
+        const old = s.lyrics || {};
+        KN.playlist.setLyrics(pl, s.id, { text, secs: old.secs || 240, lh: old.lh || 1.5, bg: old.bg === undefined ? 0.72 : old.bg });
+        closeLyricsDialog();
+        toast("Saved the words with \"" + KN.playlist.songLabel(s) + "\".");
+        if (playing.songId === s.id) showSavedLyrics(s.id, pl.id);
+    });
+    $("kn-ly-dlg-remove").addEventListener("click", () => {
+        const pl = KN.playlist.find(lyDlg.plId), s = pl && KN.playlist.byId(pl, lyDlg.id);
+        if (s) { KN.playlist.setLyrics(pl, s.id, null); toast("Removed the words."); if (playing.songId === s.id) clearShownLyrics(); }
+        closeLyricsDialog();
+    });
+
+    /* Words (lyrics): pasted on a phone, or saved with a song. Shown over the whole video, scrolling as a phone (or the buttons here) scroll. */
+    let localLyRev = 0;
+    const lyricsView = KN.lyrics.mount($("kn-ly-box"), { scale: 0.04, panel: $("kn-lyrics"), controller: true, onUser: (p) => lyMove({ pos: p }) });
     let lyricsHidden = false;
+    function renderLyricsButtons() { $("kn-ly-auto").textContent = lyricsView.auto() ? "Pause scrolling" : "Start scrolling"; }
     KN.room.onLyrics = function (d) {
         const panel = $("kn-lyrics");
+        if (!d.clear && d.from === "host" && typeof d.text !== "string") return; // my own scrolling coming back
         if (!d.clear && typeof d.text === "string") lyricsHidden = false;
         if (!d.clear) panel.hidden = lyricsHidden; // shown first, so the text can be measured
         lyricsView.apply(d);
         if (d.clear || !lyricsView.hasText()) { panel.hidden = true; return; }
         if (typeof d.text === "string") $("kn-ly-by").textContent = d.by ? "Words from " + d.by : "";
         lyricsView.refit();
+        renderLyricsButtons();
     };
     $("kn-ly-hide").addEventListener("click", () => { lyricsHidden = true; $("kn-lyrics").hidden = true; });
+
+    /* Tell the room where the words are (the helper passes it to every screen and phone). */
+    function lyMove(extra) {
+        if (!KN.room.status.connected) return;
+        KN.room.lyrics("move", Object.assign({ rev: lyricsView.rev(), auto: lyricsView.auto(), secs: lyricsView.secs(), lh: lyricsView.lh(), bg: lyricsView.bg() }, extra));
+    }
+    $("kn-ly-auto").addEventListener("click", () => { lyricsView.setLocal({ auto: !lyricsView.auto() }); lyMove({ pos: lyricsView.current() }); renderLyricsButtons(); });
+    $("kn-ly-slower").addEventListener("click", () => { lyricsView.setLocal({ secs: Math.min(1800, lyricsView.secs() * 1.25) }); lyMove({ pos: lyricsView.current() }); });
+    $("kn-ly-faster").addEventListener("click", () => { lyricsView.setLocal({ secs: Math.max(20, lyricsView.secs() / 1.25) }); lyMove({ pos: lyricsView.current() }); });
+    $("kn-ly-top").addEventListener("click", () => { lyricsView.top(); lyMove({ pos: 0 }); });
+
+    /* Keep the words on screen (with their speed, spacing and darkness) with the song that is playing. Returns that song, or null. */
+    function saveShownLyrics() {
+        const pl = playingList(), s = playingSong();
+        if (!pl || !s || !lyricsView.hasText()) return null;
+        KN.playlist.setLyrics(pl, s.id, { text: lyricsView.text(), secs: lyricsView.secs(), lh: lyricsView.lh(), bg: lyricsView.bg() });
+        return s;
+    }
+    $("kn-ly-save").addEventListener("click", () => {
+        const s = saveShownLyrics();
+        toast(s ? "Saved the words with \"" + KN.playlist.songLabel(s) + "\"." : "Start a song first, and have some words on screen.");
+    });
+
+    /* Words saved with a song come up by themselves when it starts. */
+    function showSavedLyrics(songId, plId) {
+        const ly = KN.playlist.findLyrics(songId, KN.playlist.find(plId));
+        if (!ly) { if (!KN.room.status.connected && lyricsView.hasText()) KN.room.onLyrics({ clear: true }); return; }
+        setTimeout(() => {
+            if (playing.songId !== songId) return;
+            if (KN.room.status.connected) KN.room.lyrics("set", { text: ly.text, pos: 0, auto: false, secs: ly.secs, lh: ly.lh, bg: ly.bg, songId }); // the helper hands them to every screen, this one too
+            else KN.room.onLyrics({ rev: ++localLyRev, text: ly.text, pos: 0, auto: false, secs: ly.secs, lh: ly.lh, bg: ly.bg, age: 0, by: "" });
+        }, 400);
+    }
+    function clearShownLyrics() {
+        if (KN.room.status.connected) KN.room.lyrics("clear"); else KN.room.onLyrics({ clear: true });
+    }
 
     function wireRoom() {
         if (IS_REMOTE) {

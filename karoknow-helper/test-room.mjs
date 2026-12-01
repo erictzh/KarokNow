@@ -88,6 +88,12 @@ assert.equal(r.status, 409);
 const host2 = listen("/room/events?role=host&code=1234&key=secretkey1");
 await host2.ready; await wait(150);
 assert.equal(amy.last("state").data.hostOnline, true);
+for (const action of ["prev", "restart", "savelyrics"]) {
+    r = await post("/room/request", { code: "1234", guest: "amy1", action });
+    assert.equal(r.status, 200, action + " is a known request");
+    await wait(1600);
+    assert.equal(host2.last("request").data.action, action);
+}
 assert.equal(host2.last("guests").data.count, 1);
 
 // Extra screen: joins without a name, counted apart from singers, gets the position

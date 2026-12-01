@@ -36,14 +36,23 @@
         };
     }
 
+    /* Words saved with a song: the text, how long the whole page takes to scroll, the line spacing and how dark the box is. */
+    function cleanLyrics(l) {
+        if (!l || typeof l.text !== "string" || !l.text.trim()) return null;
+        const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+        return { text: l.text.slice(0, 20000), secs: num(l.secs, 20, 1800, 240), lh: num(l.lh, 1, 3, 1.5), bg: num(l.bg, 0, 1, 0.72) };
+    }
+
     function cleanSong(s) {
         if (!s || typeof s.id !== "string" || !/^[\w-]{11}$/.test(s.id)) return null;
+        const lyrics = cleanLyrics(s.lyrics);
         return {
             id: s.id,
             title: typeof s.title === "string" ? s.title : "",
             channel: typeof s.channel === "string" ? s.channel : "",
             status: ["ok", "unknown", "unplayable"].includes(s.status) ? s.status : "unknown",
             ...(typeof s.by === "string" && s.by.trim() ? { by: s.by.trim().slice(0, 30) } : {}),
+            ...(lyrics ? { lyrics } : {}),
         };
     }
 
@@ -132,5 +141,5 @@
         return { playlists: out, added, songsAdded };
     }
 
-    KN.storage = { load, save, newId, exportFile, parseImport, mergePlaylists, DEFAULT_SETTINGS };
+    KN.storage = { cleanLyrics, load, save, newId, exportFile, parseImport, mergePlaylists, DEFAULT_SETTINGS };
 })();

@@ -4,6 +4,14 @@
     "use strict";
     const KN = window.KN;
     const $ = (id) => document.getElementById(id);
+    // Plain icons for the player buttons (so they look the same on every phone).
+    const ICON = {
+        prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg>',
+        next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5l10.5 7L4 19z"/></svg>',
+        play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
+        pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>',
+        restart: '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/></svg>',
+    };
     const KEY = "karoknow:guest";
     const SEARCH_COOLDOWN_MS = 10000; // the helper allows one search every 10 seconds per phone
 
@@ -49,6 +57,7 @@
         $("g-room").hidden = true;
         $("g-join").hidden = false;
         $("g-leave").hidden = true;
+        document.body.classList.remove("g-in-room");
         $("g-name").value = me.name || "";
         $("g-code").value = me.code || "";
         msg($("g-join-msg"), error || "", error ? "warn" : "");
@@ -70,6 +79,7 @@
         $("g-join").hidden = true;
         $("g-room").hidden = false;
         $("g-leave").hidden = false;
+        document.body.classList.add("g-in-room");
         banner("Connecting…");
         es = new EventSource("/room/events?role=guest&code=" + encodeURIComponent(me.code) + "&guest=" + encodeURIComponent(me.id)
             + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : ""));
@@ -83,6 +93,7 @@
         es.addEventListener("reply", (e) => {
             const d = JSON.parse(e.data);
             msg($("g-msg"), d.text, d.ok ? "ok" : "warn");
+            if (!$("g-pane-lyrics").hidden) msg($("g-ly-msg"), d.text, d.ok ? "ok" : "warn"); // answers to what was pressed on the Lyrics tab
         });
         es.addEventListener("denied", (e) => {
             const d = JSON.parse(e.data);
@@ -109,7 +120,11 @@
         $("g-now-thumb").hidden = !now;
         if (now) $("g-now-thumb").src = KN.sources.thumbUrl(now.id);
         $("g-controls").hidden = !room.guestControls;
-        $("g-toggle").textContent = room.playing ? "Pause" : "Play";
+        $("g-toggle").innerHTML = room.playing ? ICON.pause : ICON.play;
+        $("g-toggle").title = room.playing ? "Pause" : "Play";
+        $("g-prev").innerHTML = ICON.prev;
+        $("g-next").innerHTML = ICON.next;
+        $("g-restart").innerHTML = ICON.restart;
 
         const list = $("g-queue");
         list.textContent = "";
@@ -165,6 +180,7 @@
             if (r.ok) return true;
             const d = await r.json().catch(() => ({}));
             msg($("g-msg"), d.error || "That didn't work. Try again.", "warn");
+            if (!$("g-pane-lyrics").hidden) msg($("g-ly-msg"), d.error || "That didn't work. Try again.", "warn");
         } catch (e) {
             msg($("g-msg"), "Couldn't reach the room. Are you still on the same Wi-Fi?", "warn");
         }
@@ -616,6 +632,7 @@
         sendLyrics("move", { pos: lyPhone.current() });
         renderLyrics();
     });
+    $("g-ly-save").addEventListener("click", () => request({ action: "savelyrics" }));
     $("g-ly-top").addEventListener("click", () => { lyPhone.top(); sendLyrics("move", { pos: 0 }); });
     $("g-ly-speed").addEventListener("input", () => {
         lyPhone.setLocal({ secs: KN.lyrics.secsFromSlider($("g-ly-speed").value) });
@@ -675,7 +692,10 @@
     $("g-link").addEventListener("keydown", (e) => { if (e.key === "Enter") addLink(); });
     $("g-toggle").addEventListener("click", () => request({ action: "toggle" }));
     $("g-next").addEventListener("click", () => request({ action: "next" }));
-    $("g-screen-btn").addEventListener("click", () => setScreenMode(true));
+    $("g-prev").addEventListener("click", () => request({ action: "prev" }));
+    $("g-restart").addEventListener("click", () => request({ action: "restart" }));
+    // The small link in the gear pop-up (see guest-display.js).
+    document.addEventListener("kn-show-video", () => { if (me.code) setScreenMode(true); });
     $("g-screen-back").addEventListener("click", () => setScreenMode(false));
     $("g-start-sound").addEventListener("click", () => startScreen(false));
     $("g-start-muted").addEventListener("click", () => startScreen(true));

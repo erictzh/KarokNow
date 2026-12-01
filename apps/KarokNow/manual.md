@@ -228,7 +228,7 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
 1. Start the helper.
 2. On the screen that plays the songs, open **Settings** and switch on **Open a room**. A 4-digit room code appears.
 3. Between songs, the screen shows a QR code and the code. Press **Room** at the top to show them big at any time.
-4. Optional: switch on **Let guests also pause and skip songs** so phones can work as remotes.
+4. Optional: switch on **Let guests also pause and skip songs** so phones can work as remotes. The phone then shows the same buttons as the tablet: previous, play / pause, next and start again.
 5. **Make a new code** sends everyone out, for example when the party's over.
 
 ### Join as a singer (on your phone)
@@ -246,7 +246,7 @@ One screen plays with sound and runs the room (the **main screen**). Any other d
 
 - **On a TV or a tablet you won't use for adding songs:** open the **extra screen link**. Press **Room** on the main screen to see it; it looks like `http://192.168.43.1:8787/tv/1234` (short, so it is easy to type on a TV or car screen). Bookmark it on the TV. It opens straight into the video, without asking for a name.
 - **Make the TV set the pace:** in **Room**, switch on **The extra screen (TV) sets the pace; this screen follows it**. The TV then plays on its own clock and the tablet's video catches up to it, so the TV never has to jump or wait. Choosing songs, pause, skip and restart still work from the tablet. If the TV stalls, the tablet just keeps going and comes back in line when the TV plays again. When a new song starts, the TV waits at the very beginning while the tablet gets through its own YouTube ad, then both start the song together (the TV never starts halfway).
-- **On a singer's phone or tablet:** join the room as usual, then tap **Show the video on this device**. **Back to the room** returns to adding songs.
+- **On a singer's phone or tablet:** join the room as usual, then tap the gear (bottom left) and choose the small link **Show the video on this device**. **Back to the room** returns to adding songs.
 - An extra screen first asks you to press **Start with sound** or **Start without sound**. That press is what lets the browser play sound, so choosing it here works better than switching the sound on later (on a slow screen, changing the sound makes the video stall for a moment). Pick **with sound** on the screen that should be heard (usually only one screen should), and **without sound** on the others to avoid an echo. On a TV or car screen, use the remote or touch screen to press it.
 - Tap the video to show the buttons (**Unmute** or **Mute**, **Full screen**, **Back to the room**); they hide again after a few seconds.
 - The main screen shows how many extra screens are connected, for example "Room 1234 · 3 guests · 1 screen".
@@ -264,6 +264,17 @@ Some karaoke videos only have the music. A singer can put the words on the scree
 3. **Scroll on the phone** and the tablet and TV scroll with it. Or press **Start scrolling** and the words move by themselves. Use the **Slower / Faster** slider to match the song, and drag the words with your finger any time to catch up. Scrolling carries on from where you leave it. The **Tight / Roomy** slider changes the space between lines and the **See-through / Solid** slider changes how dark the box is, on every screen, and **Bigger view** makes the words fill the phone's screen (press **Close** to come back).
 
 The words go away when the song changes. Press **Remove them** to take them off earlier, or **Change the words** to fix a mistake. On the TV, tap the top edge and press **Words: on** to hide them there; on the tablet, press the **x** on the words. Any singer's phone can do this; the last phone to scroll is the one everyone follows. The helper needs to be up to date for this (run the update, then start it again).
+
+### The three dots on a song
+
+Every song in the playlist (and every search result) has a **⋮** button:
+
+- **Play next:** the song plays right after the one now playing (a small **Next** tag shows on it). Press it on several songs and they play in the order you pressed. This is forgotten when the page is closed.
+- **Add to current playlist** (search results): puts the song in the playlist you are looking at.
+- **Add to playlist…:** choose one of your playlists, or **+ New playlist…**. A song already in that playlist is not added twice.
+- **Add lyrics / Edit lyrics / Remove lyrics:** type or paste the words for this song. They are saved with the song, show a small **Lyrics** tag, and come up on the tablet and every extra screen by themselves whenever the song plays. They are also kept in **Save playlists to a file**.
+
+A singer can also paste words on their phone (Lyrics tab) and press **Save to this song**, or the tablet's **Save to this song** button under the words. The speed, line spacing and darkness are saved too.
 
 ### Party setups
 
