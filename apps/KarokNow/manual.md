@@ -309,7 +309,7 @@ A singer can also paste words on their phone (Lyrics tab) and press **Save to th
 1. Turn on the tablet's hotspot and connect the TV and phones to it (or put everyone on the same home Wi-Fi).
 2. On the tablet, start the helper. Note the address it shows, like `http://192.168.43.1:8787`.
 3. On the TV's browser app, type **that address** (not the github.io link: a TV page opened from github.io can't talk to the tablet). Bookmark it.
-4. With the TV remote, open **Settings**, switch on **Open a room** and **Let guests also pause and skip songs**. The TV remembers these.
+4. With the TV remote, open **Settings**, switch on **Open a room** and **Make everyone an admin** (or make your phone an admin later). The TV remembers these.
 5. Singers (and you, on the tablet) join from the QR code.
 6. **Press Play once with the TV remote** at the start. TVs often won't play sound until someone presses something on the TV itself; after that, phones can play and skip.
 
