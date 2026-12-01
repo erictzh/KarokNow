@@ -115,6 +115,41 @@ assert.equal((await post("/room/screenpos", { code: "9999", guest: "tv1", id: "b
 tv.stop(); await wait(150);
 assert.equal(host2.last("guests").data.screens, 0);
 
+// Lyrics: a singer pastes words, everyone gets them; scrolling is small; a new song clears them
+const tv2 = listen("/room/events?role=guest&code=1234&guest=tv2&name=&screen=1");
+await tv2.ready; await wait(100);
+await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "aaaaaaaaaaa", t: 5, playing: true } });
+assert.equal((await post("/room/lyrics", { code: "1234", guest: "tv2", action: "set", text: "no" })).status, 403, "extra screens can't paste words");
+assert.equal((await post("/room/lyrics", { code: "9999", guest: "amy1", action: "set", text: "no" })).status, 403, "wrong code");
+assert.equal((await post("/room/lyrics", { code: "1234", guest: "amy1", action: "set", text: "   " })).status, 400, "empty words are refused");
+const lset = await (await post("/room/lyrics", { code: "1234", guest: "amy1", action: "set", text: "Line one\r\nLine two\n\n\n\n\n\nLine three", pos: 0, auto: false, secs: 200 })).json();
+await wait(100);
+for (const who of [host2, tv2, amy]) {
+    const e = who.last("lyrics").data;
+    assert.equal(e.text, "Line one\nLine two\n\n\nLine three", "words are tidied and reach everyone");
+    assert.equal(e.rev, lset.rev);
+    assert.equal(e.from, "amy1");
+}
+await wait(1100);
+await post("/room/lyrics", { code: "1234", guest: "amy1", action: "move", rev: lset.rev, pos: 0.4, auto: true, secs: 120 });
+await wait(100);
+const mv = tv2.last("lyrics").data;
+assert.equal(mv.pos, 0.4); assert.equal(mv.auto, true); assert.equal(mv.secs, 120); assert.equal(mv.text, undefined, "a move doesn't resend the words");
+assert.equal((await post("/room/lyrics", { code: "1234", guest: "amy1", action: "move", rev: lset.rev + 5, pos: 0.9 })).status, 409, "a move for other words is refused");
+// A screen joining late gets the words and where they are
+const tv3 = listen("/room/events?role=guest&code=1234&guest=tv3&name=&screen=1");
+await tv3.ready; await wait(100);
+const late = tv3.last("lyrics").data;
+assert.equal(late.text.startsWith("Line one"), true); assert.equal(late.pos, 0.4); assert.equal(late.auto, true);
+// The same song still playing keeps the words; the next song clears them
+await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "aaaaaaaaaaa", t: 9, playing: true } });
+await wait(100);
+assert.equal(tv2.last("lyrics").data.clear, undefined);
+await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "ccccccccccc", t: 0, playing: true } });
+await wait(100);
+assert.equal(tv2.last("lyrics").data.clear, true, "a different song clears the words");
+tv2.stop(); tv3.stop();
+
 // Guest leaves
 amy.stop(); await wait(200);
 assert.equal(host2.last("guests").data.count, 0);

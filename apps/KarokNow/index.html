@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../shared/styles/toggle.css">
 <link rel="stylesheet" href="../../shared/styles/displaySettings.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lyrics.css">
 </head>
 <body>
 
@@ -49,6 +50,11 @@
           <div class="kn-overlay-big"></div>
           <div class="kn-overlay-small"></div>
           <div id="kn-empty-join" class="kn-empty-join" hidden></div>
+        </div>
+        <div id="kn-lyrics" class="kn-ly-panel" hidden>
+          <button type="button" id="kn-ly-hide" class="kn-ly-x" title="Hide the words (they come back with the next ones)" aria-label="Hide the words">&#10005;</button>
+          <div id="kn-ly-box" class="kn-ly-box"></div>
+          <div id="kn-ly-by" class="kn-ly-tag"></div>
         </div>
         <div id="kn-upnext" class="kn-overlay kn-upnext" hidden>
           <div class="kn-overlay-small">Up next</div>
@@ -303,6 +309,7 @@
 <script src="js/search.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="js/room.js"></script>
+<script src="js/lyrics.js"></script>
 <script src="js/app.js"></script>
 <script type="module" src="js/display.js"></script>
 </body>

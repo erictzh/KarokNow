@@ -75,6 +75,10 @@
             + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : ""));
         es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); if (screenMode) renderScreen(); });
         es.addEventListener("sync", (e) => onSync(JSON.parse(e.data)));
+        es.addEventListener("lyrics", (e) => onLyrics(JSON.parse(e.data)));
+        lyPhone.clear(); lyTv.clear(); lyTvHidden = false; lyEditing = false;
+        $("g-lyrics").hidden = true; $("g-ly-toggle").hidden = true;
+        renderLyrics();
         if (screenMode) showScreenView();
         es.addEventListener("reply", (e) => {
             const d = JSON.parse(e.data);
@@ -543,18 +547,99 @@
 
     window.addEventListener("error", (e) => { if (screenMode) note("Something went wrong on this screen: " + (e.message || "unknown error")); });
 
-    /* ---- Tabs: Add a song | Queue ---- */
+    /* ---- Words (lyrics): paste them here; scrolling here scrolls them on the TV and the tablet ---- */
+    const lyPhone = KN.lyrics.mount($("g-ly-view"), { controller: true, scale: 0.065, min: 16, onUser: (p) => sendLyrics("move", { pos: p }) });
+    const lyTv = KN.lyrics.mount($("g-ly-tvbox"), { scale: 0.065 });
+    let lyEditing = false;     // the paste box is open (also while there are words, to change them)
+    let lyTvHidden = false;    // this screen's own "Words: off"
+    let speedTimer = 0;
+
+    function sendLyrics(action, extra) {
+        const body = Object.assign({ code: me.code, guest: me.id, action: action, rev: lyPhone.rev() }, extra || {});
+        if (action === "move") { body.auto = lyPhone.auto(); body.secs = lyPhone.secs(); }
+        return fetch("/room/lyrics", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+            .then((r) => r.json().catch(() => ({})).then((d) => ({ ok: r.ok, error: d.error })))
+            .catch(() => ({ ok: false, error: "Couldn't reach the room." }));
+    }
+
+    function onLyrics(d) {
+        if (screenMode) {
+            if (!d.clear && typeof d.text === "string") lyTvHidden = false;
+            $("g-lyrics").hidden = d.clear ? true : lyTvHidden; // shown first, so the text can be measured
+            lyTv.apply(d);
+            const has = lyTv.hasText() && !d.clear;
+            $("g-lyrics").hidden = !has || lyTvHidden;
+            $("g-ly-toggle").hidden = !has;
+            $("g-ly-toggle").textContent = lyTvHidden ? "Words: off" : "Words: on";
+            if (has) lyTv.refit();
+            return;
+        }
+        if (!d.clear && d.from === me.id && typeof d.text !== "string") return; // my own scrolling coming back
+        lyPhone.apply(d);
+        if (!d.clear && lyPhone.hasText()) {
+            if (typeof d.text === "string") lyEditing = false;
+            if (document.activeElement !== $("g-ly-speed")) $("g-ly-speed").value = String(KN.lyrics.sliderFromSecs(lyPhone.secs()));
+            $("g-ly-by").textContent = d.by ? "Words from " + d.by : "";
+        }
+        if (d.clear) lyEditing = false;
+        renderLyrics();
+    }
+
+    function renderLyrics() {
+        const has = lyPhone.hasText();
+        $("g-ly-edit").hidden = has && !lyEditing;
+        $("g-ly-live").hidden = !has || lyEditing;
+        $("g-ly-cancel").hidden = !(has && lyEditing);
+        $("g-ly-dot").hidden = !has;
+        $("g-ly-auto").textContent = lyPhone.auto() ? "Pause scrolling" : "Start scrolling";
+        if (has && !lyEditing) lyPhone.refit();
+    }
+
+    $("g-ly-send").addEventListener("click", async () => {
+        const text = $("g-ly-text").value.trim();
+        if (!text) return msg($("g-ly-msg"), "Paste the words first.", "warn");
+        msg($("g-ly-msg"), "Sending…", "");
+        const r = await sendLyrics("set", { text: text, pos: 0, auto: false, secs: KN.lyrics.secsFromSlider($("g-ly-speed").value) });
+        if (!r.ok) return msg($("g-ly-msg"), r.error || "That didn't work. Try again.", "warn");
+        lyEditing = false;
+        $("g-ly-text").value = "";
+        msg($("g-ly-msg"), "Showing on the TV and the tablet. Press Start scrolling when the singing begins.", "ok");
+        renderLyrics();
+    });
+    $("g-ly-cancel").addEventListener("click", () => { lyEditing = false; msg($("g-ly-msg"), ""); renderLyrics(); });
+    $("g-ly-change").addEventListener("click", () => { lyEditing = true; $("g-ly-text").value = lyPhone.text(); renderLyrics(); $("g-ly-text").focus(); });
+    $("g-ly-clear").addEventListener("click", async () => { await sendLyrics("clear"); msg($("g-ly-msg"), "The words are removed.", "ok"); });
+    $("g-ly-auto").addEventListener("click", () => {
+        lyPhone.setLocal({ auto: !lyPhone.auto() });
+        sendLyrics("move", { pos: lyPhone.current() });
+        renderLyrics();
+    });
+    $("g-ly-top").addEventListener("click", () => { lyPhone.top(); sendLyrics("move", { pos: 0 }); });
+    $("g-ly-speed").addEventListener("input", () => {
+        lyPhone.setLocal({ secs: KN.lyrics.secsFromSlider($("g-ly-speed").value) });
+        clearTimeout(speedTimer);
+        speedTimer = setTimeout(() => sendLyrics("move", { pos: lyPhone.current() }), 120);
+    });
+    $("g-ly-toggle").addEventListener("click", () => {
+        lyTvHidden = !lyTvHidden;
+        $("g-lyrics").hidden = lyTvHidden || !lyTv.hasText();
+        $("g-ly-toggle").textContent = lyTvHidden ? "Words: off" : "Words: on";
+        if (!lyTvHidden) lyTv.refit();
+    });
+
+    /* ---- Tabs: Add a song | Queue | Lyrics ---- */
     function showTab(name) {
-        const queue = name === "queue";
-        $("g-pane-add").hidden = queue;
-        $("g-pane-queue").hidden = !queue;
-        $("g-tab-add").setAttribute("aria-selected", String(!queue));
-        $("g-tab-queue").setAttribute("aria-selected", String(queue));
+        ["add", "queue", "lyrics"].forEach((n) => {
+            $("g-pane-" + n).hidden = n !== name;
+            $("g-tab-" + n).setAttribute("aria-selected", String(n === name));
+        });
+        if (name === "lyrics") renderLyrics();
         try { sessionStorage.setItem(KEY + ":tab", name); } catch (e) { /* not remembered */ }
     }
     $("g-tab-add").addEventListener("click", () => showTab("add"));
     $("g-tab-queue").addEventListener("click", () => showTab("queue"));
-    try { if (sessionStorage.getItem(KEY + ":tab") === "queue") showTab("queue"); } catch (e) { /* default tab */ }
+    $("g-tab-lyrics").addEventListener("click", () => showTab("lyrics"));
+    try { const t = sessionStorage.getItem(KEY + ":tab"); if (t === "queue" || t === "lyrics") showTab(t); } catch (e) { /* default tab */ }
 
     /* ---- Start ---- */
     $("g-build").textContent = KN.BUILD || "?";

@@ -255,6 +255,16 @@ One screen plays with sound and runs the room (the **main screen**). Any other d
 
 Good to know: screens stay within about a quarter to half a second of each other, and each screen plays its own YouTube video, so ads can appear at different times; the extra screen catches up after an ad. If you make a new room code, the extra screen link changes too.
 
+### Words for songs that have no lyrics on screen
+
+Some karaoke videos only have the music. A singer can put the words on the screens from their own phone:
+
+1. On the phone (joined to the room), open the **Lyrics** tab and paste the words. Copy them from Google or any lyrics site.
+2. Press **Show on the screens**. The words appear on the right half of the video on the tablet and on every extra screen (TV, car).
+3. **Scroll on the phone** and the tablet and TV scroll with it. Or press **Start scrolling** and the words move by themselves. Use the **Slower / Faster** slider to match the song, and drag the words with your finger any time to catch up. Scrolling carries on from where you leave it.
+
+The words go away when the song changes. Press **Remove them** to take them off earlier, or **Change the words** to fix a mistake. On the TV, tap the top edge and press **Words: on** to hide them there; on the tablet, press the **x** on the words. Any singer's phone can do this; the last phone to scroll is the one everyone follows. The helper needs to be up to date for this (run the update, then start it again).
+
 ### Party setups
 
 **A. Laptop plugged into the TV (HDMI)**

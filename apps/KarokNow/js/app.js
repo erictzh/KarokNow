@@ -1129,6 +1129,20 @@
         publishRoom();
     }
 
+    /* Words (lyrics) a singer pasted on a phone: shown over the right half of the video, scrolling as the phone scrolls. */
+    const lyricsView = KN.lyrics.mount($("kn-ly-box"), { scale: 0.065 });
+    let lyricsHidden = false;
+    KN.room.onLyrics = function (d) {
+        const panel = $("kn-lyrics");
+        if (!d.clear && typeof d.text === "string") lyricsHidden = false;
+        if (!d.clear) panel.hidden = lyricsHidden; // shown first, so the text can be measured
+        lyricsView.apply(d);
+        if (d.clear || !lyricsView.hasText()) { panel.hidden = true; return; }
+        if (typeof d.text === "string") $("kn-ly-by").textContent = d.by ? "Words from " + d.by : "";
+        lyricsView.refit();
+    };
+    $("kn-ly-hide").addEventListener("click", () => { lyricsHidden = true; $("kn-lyrics").hidden = true; });
+
     function wireRoom() {
         if (IS_REMOTE) {
             $("kn-room-toggle").closest(".kn-set").hidden = true;

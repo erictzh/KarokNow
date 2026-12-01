@@ -79,6 +79,7 @@
             changed();
         });
         es.addEventListener("screenpos", (e) => { if (KN.room.onScreenPos) KN.room.onScreenPos(JSON.parse(e.data)); });
+        es.addEventListener("lyrics", (e) => { if (KN.room.onLyrics) KN.room.onLyrics(JSON.parse(e.data)); });
         es.addEventListener("request", (e) => { if (handlers.onRequest) handlers.onRequest(JSON.parse(e.data)); });
         es.addEventListener("denied", (e) => {
             status.error = JSON.parse(e.data).error;
@@ -104,6 +105,7 @@
         status.guests = 0;
         status.names = [];
         status.screens = 0;
+        if (KN.room.onLyrics) KN.room.onLyrics({ clear: true });
         changed();
     }
 

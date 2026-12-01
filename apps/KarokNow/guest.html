@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../../shared/styles/scrollbars.css">
 <link rel="stylesheet" href="../../shared/styles/displaySettings.css">
 <link rel="stylesheet" href="guest.css">
+<link rel="stylesheet" href="lyrics.css">
 </head>
 <body>
 
@@ -52,9 +53,10 @@
       <button type="button" id="g-screen-btn" class="g-screen-btn">Show the video on this device</button>
     </div>
 
-    <div class="g-tabs" role="tablist" aria-label="Add a song or see the queue">
+    <div class="g-tabs" role="tablist" aria-label="Add a song, see the queue, or show the words">
       <button type="button" role="tab" id="g-tab-add" class="g-tab" aria-selected="true" aria-controls="g-pane-add">Add a song</button>
       <button type="button" role="tab" id="g-tab-queue" class="g-tab" aria-selected="false" aria-controls="g-pane-queue">Queue <span id="g-queue-count" class="g-count"></span></button>
+      <button type="button" role="tab" id="g-tab-lyrics" class="g-tab" aria-selected="false" aria-controls="g-pane-lyrics">Lyrics <span id="g-ly-dot" class="g-count" hidden>on</span></button>
     </div>
 
     <div id="g-pane-add" class="g-card" role="tabpanel" aria-labelledby="g-tab-add">
@@ -80,6 +82,33 @@
       <div class="g-h2">Coming up <span id="g-queue-info" class="g-help"></span></div>
       <ol id="g-queue" class="g-queue"></ol>
     </div>
+
+    <div id="g-pane-lyrics" class="g-card" role="tabpanel" aria-labelledby="g-tab-lyrics" hidden>
+      <div id="g-ly-edit">
+        <div class="g-label">Words to show on the TV and the tablet</div>
+        <textarea id="g-ly-text" rows="8" placeholder="Paste the lyrics here" aria-label="Lyrics" spellcheck="false"></textarea>
+        <div class="g-row">
+          <button type="button" id="g-ly-send" class="btn-solid">Show on the screens</button>
+          <button type="button" id="g-ly-cancel" hidden>Cancel</button>
+        </div>
+        <div class="g-help">For songs whose video has no words. Copy the words from Google or a lyrics site, then paste them here. They go away when the song changes.</div>
+      </div>
+      <div id="g-ly-live" hidden>
+        <div class="g-label">Scroll here and the TV and tablet follow</div>
+        <div id="g-ly-view" class="g-ly-view"></div>
+        <div class="g-row g-ly-btns">
+          <button type="button" id="g-ly-auto" class="btn-solid">Start scrolling</button>
+          <button type="button" id="g-ly-top">Back to top</button>
+        </div>
+        <div class="g-ly-speed"><span>Slower</span><input type="range" id="g-ly-speed" min="0" max="100" value="40" aria-label="Scrolling speed"><span>Faster</span></div>
+        <div class="g-row g-ly-btns">
+          <button type="button" id="g-ly-change">Change the words</button>
+          <button type="button" id="g-ly-clear">Remove them</button>
+        </div>
+        <div id="g-ly-by" class="g-help"></div>
+      </div>
+      <div id="g-ly-msg" class="g-msg" role="status" aria-live="polite"></div>
+    </div>
   </section>
 </main>
 
@@ -88,6 +117,7 @@
   <div class="g-stage">
     <div class="g-video">
       <div id="g-player"></div>
+      <div id="g-lyrics" class="kn-ly-panel" hidden><div id="g-ly-tvbox" class="kn-ly-box"></div></div>
       <div id="g-screen-overlay" class="g-screen-overlay">
         <div id="g-screen-small" class="g-screen-small"></div>
         <div id="g-screen-big" class="g-screen-big">Waiting for the main screen…</div>
@@ -107,6 +137,7 @@
   <div id="g-screen-note" class="g-screen-note">Starting…</div>
   <div id="g-screen-bar" class="g-screen-bar">
     <span id="g-screen-status" class="g-screen-status">Extra screen</span>
+    <button type="button" id="g-ly-toggle" hidden>Words: on</button>
     <button type="button" id="g-unmute">Unmute</button>
     <button type="button" id="g-fullscreen">Full screen</button>
     <button type="button" id="g-screen-back">Back to the room</button>
@@ -118,6 +149,7 @@
 <script src="js/build.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/player.js"></script>
+<script src="js/lyrics.js"></script>
 <script src="js/guest.js"></script>
 <script type="module" src="js/guest-display.js"></script>
 </body>

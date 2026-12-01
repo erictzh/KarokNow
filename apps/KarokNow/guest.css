@@ -184,4 +184,19 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-tab[aria-selected="true"] .g-count { background: var(--ui-accent); color: #fff; }
 .g-count.is-bump { animation: g-bump 0.6s ease; }
 @keyframes g-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
-#g-pane-add[hidden], #g-pane-queue[hidden] { display: none; }
+#g-pane-add[hidden], #g-pane-queue[hidden], #g-pane-lyrics[hidden] { display: none; }
+
+/* ---- Lyrics tab ---- */
+textarea {
+    width: 100%; box-sizing: border-box; margin: 6px 0 8px; padding: 10px 12px;
+    min-height: 140px; resize: vertical;
+    font: inherit; font-size: 16px; line-height: 1.4;
+    color: var(--ui-fg); background: var(--ui-bg-alt); border: 1px solid var(--ui-border); border-radius: 8px;
+}
+textarea:focus { outline: 2px solid var(--ui-accent-text); outline-offset: 1px; }
+.g-ly-view { position: relative; height: 50vh; min-height: 220px; margin: 6px 0 10px; background: #0d0a09; border-radius: 8px; overflow: hidden; }
+.g-ly-btns { margin-top: 8px; }
+.g-ly-btns button { flex: 1 1 0; }
+.g-ly-speed { display: flex; align-items: center; margin: 12px 0 4px; font-size: 12px; color: var(--ui-fg-muted); }
+.g-ly-speed input { flex: 1 1 auto; margin: 0 10px; }
+.g-video .kn-ly-panel { z-index: 3; }

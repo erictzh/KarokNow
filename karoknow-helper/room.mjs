@@ -14,6 +14,9 @@ export const ROOM_LIMITS = {
     maxGuests: 50,
     maxBodyBytes: 64 * 1024,
     keepAliveMs: 20000,
+    lyricsSetGapMs: 1000,      // pasting words: once a second per phone
+    lyricsMoveGapMs: 60,       // scrolling them: up to about 16 times a second per phone
+    maxLyricsChars: 20000,
 };
 
 export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
@@ -24,6 +27,9 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         state: null,       // last thing the host published (now playing, up next...)
         guests: new Map(), // guest id -> { res, name, screen } (screen: an extra screen showing the video)
         lastSync: null,    // { data, at }: where the main screen was in the song, and when we heard
+        lyrics: null,      // words a singer pasted: { text, songId, by, pos, auto, secs, at }; shown on the screens
+        lyricsRev: 0,      // counts every new set of words, so a move is only applied to the words it belongs to
+        lastLyricsMsg: new Map(),
         lastRequest: new Map(),
     };
 
@@ -64,6 +70,26 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         const d = syncFor();
         if (!d) return;
         for (const g of room.guests.values()) if (g.screen) push(g.res, "sync", d);
+    }
+
+    /* Lyrics go to everyone: the main screen, extra screens and singers' phones. A "set" carries the words;
+       a "move" only says where to scroll (and whether it scrolls by itself), so it stays small. */
+    function lyricsEvent(withText, from) {
+        const l = room.lyrics;
+        if (!l) return { rev: room.lyricsRev, clear: true };
+        const d = { rev: room.lyricsRev, pos: l.pos, auto: l.auto, secs: l.secs, age: Math.max(0, now() - l.at), by: l.by, from: from || "" };
+        if (withText) d.text = l.text;
+        return d;
+    }
+    function tellLyrics(withText, from) {
+        const d = lyricsEvent(withText, from);
+        for (const res of all()) push(res, "lyrics", d);
+    }
+    function clearLyrics() {
+        if (!room.lyrics) return;
+        room.lyrics = null;
+        room.lyricsRev++;
+        tellLyrics(false);
     }
 
     function json(res, status, data) {
@@ -118,6 +144,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                     for (const g of room.guests.values()) { push(g.res, "denied", { error: "The room code changed. Ask for the new one." }); g.res.end(); }
                     room.guests.clear();
                     room.state = null;
+                    room.lyrics = null;
+                    room.lyricsRev++;
                 }
                 room.code = code;
                 room.hostKey = key;
@@ -125,6 +153,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 room.host = res;
                 tellHostGuests();
                 tellGuests();
+                if (room.lyrics) push(res, "lyrics", lyricsEvent(true));
                 req.on("close", () => {
                     if (room.host === res) { room.host = null; room.lastSync = null; tellGuests(); }
                 });
@@ -143,6 +172,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             room.guests.set(id, { res, name, screen });
             push(res, "state", guestState());
             if (screen && syncFor()) push(res, "sync", syncFor());
+            if (room.lyrics) push(res, "lyrics", lyricsEvent(true));
             tellHostGuests();
             req.on("close", () => {
                 const g = room.guests.get(id);
@@ -158,6 +188,12 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         if (p === "/room/sync") {
             if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }
             const d = body.sync && typeof body.sync === "object" ? body.sync : null;
+            // Words belong to the song they were pasted for: a different song clears them.
+            const sid = d ? clean(d.id, 11) : "";
+            if (room.lyrics && sid) {
+                if (!room.lyrics.songId) room.lyrics.songId = sid;
+                else if (room.lyrics.songId !== sid) clearLyrics();
+            }
             room.lastSync = d ? { data: { id: clean(d.id, 11), t: Number(d.t) || 0, playing: !!d.playing, pace: !!d.pace, hold: !!d.hold, seq: Number(d.seq) || 0 }, at: now() } : null;
             tellScreens();
             json(res, 200, { ok: true });
@@ -183,6 +219,44 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 if (g) push(g.res, "reply", { text: clean(body.text, 200), ok: body.ok !== false });
             }
             json(res, 200, { ok: true });
+            return true;
+        }
+
+        // A singer's phone pastes words and scrolls them; the host may clear them too.
+        if (p === "/room/lyrics") {
+            const gid = clean(body.guest, 40);
+            const g = room.guests.get(gid);
+            const isHost = room.host && body.code === room.code && body.key === room.hostKey;
+            if (!isHost && (!room.code || body.code !== room.code || !g || g.screen)) { json(res, 403, { error: "You're not in this room any more. Reload the page." }); return true; }
+            const action = body.action;
+            const who = isHost ? "host" : gid;
+            const t = now();
+            const gap = action === "set" ? (limits.lyricsSetGapMs ?? 1000) : (limits.lyricsMoveGapMs ?? 60);
+            const lastKey = who + ":" + action;
+            if (t - (room.lastLyricsMsg.get(lastKey) || 0) < gap) { json(res, 429, { error: "Slow down a little and try again." }); return true; }
+            const num = (v, lo, hi, dflt) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt; };
+            if (action === "set") {
+                const text = String(body.text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, limits.maxLyricsChars ?? 20000);
+                if (!text) { json(res, 400, { error: "There are no words to show." }); return true; }
+                room.lyricsRev++;
+                room.lyrics = { text, songId: room.lastSync ? room.lastSync.data.id : "", by: (g && g.name) || "", pos: num(body.pos, 0, 1, 0), auto: !!body.auto, secs: num(body.secs, 20, 1800, 240), at: t };
+                tellLyrics(true, who);
+            } else if (action === "move") {
+                if (!room.lyrics || Number(body.rev) !== room.lyricsRev) { json(res, 409, { error: "The words changed." }); return true; }
+                const l = room.lyrics;
+                l.pos = num(body.pos, 0, 1, l.pos);
+                l.auto = !!body.auto;
+                l.secs = num(body.secs, 20, 1800, l.secs);
+                l.at = t;
+                tellLyrics(false, who);
+            } else if (action === "clear") {
+                clearLyrics();
+            } else {
+                json(res, 400, { error: "Unknown request." });
+                return true;
+            }
+            room.lastLyricsMsg.set(lastKey, t);
+            json(res, 200, { ok: true, rev: room.lyricsRev });
             return true;
         }
 

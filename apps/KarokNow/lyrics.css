@@ -1,0 +1,41 @@
+/* Lyrics: words pasted on a phone, scrolling over the video (main screen and extra screens) or on the phone itself. */
+.kn-ly-scroll {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.kn-ly-scroll::-webkit-scrollbar { display: none; }
+.kn-ly-text {
+    box-sizing: border-box;
+    padding-left: 5%; padding-right: 5%;
+    text-align: center;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #fff;
+    text-shadow: 0 2px 6px #000;
+}
+/* Over the video: the right half, dark enough to read on any picture. */
+.kn-ly-panel {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    width: 50%;
+    z-index: 4;
+    background: rgba(8, 6, 5, 0.82);
+}
+.kn-ly-panel[hidden] { display: none; }
+.kn-ly-x {
+    position: absolute; top: 6px; right: 6px; z-index: 2;
+    min-height: 0; min-width: 0; padding: 2px 8px;
+    font-size: 13px; line-height: 1.4;
+    opacity: 0.6;
+}
+.kn-ly-x:hover, .kn-ly-x:focus { opacity: 1; }
+.kn-ly-tag {
+    position: absolute; left: 10px; bottom: 6px; z-index: 2;
+    font-size: 12px; color: #9a9ca6;
+}
+.kn-ly-tag:empty { display: none; }
+.kn-ly-box { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
