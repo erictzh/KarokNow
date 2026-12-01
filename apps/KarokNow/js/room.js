@@ -77,6 +77,7 @@
             status.screens = d.screens || 0;
             changed();
         });
+        es.addEventListener("screenpos", (e) => { if (KN.room.onScreenPos) KN.room.onScreenPos(JSON.parse(e.data)); });
         es.addEventListener("request", (e) => { if (handlers.onRequest) handlers.onRequest(JSON.parse(e.data)); });
         es.addEventListener("denied", (e) => {
             status.error = JSON.parse(e.data).error;

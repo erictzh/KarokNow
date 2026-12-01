@@ -320,7 +320,10 @@
         const playing = !!d.playing;
         const now = performance.now();
         const flipped = !sync || sync.playing !== playing || sync.id !== (d.id || "");
-        sync = { id: d.id || "", t: Number(d.t) || 0, playing, at: now - (Number(d.age) || 0), changedAt: flipped ? now : sync.changedAt };
+        const seqChanged = !!sync && (Number(d.seq) || 0) !== sync.seq;
+        sync = { id: d.id || "", t: Number(d.t) || 0, playing, at: now - (Number(d.age) || 0), changedAt: flipped ? now : sync.changedAt, pace: !!d.pace, seq: Number(d.seq) || 0 };
+        // The main screen restarted the song: even when this screen sets the pace, go back to its position.
+        if (seqChanged && sync.pace && playerReady && loadedId === sync.id) { KN.player.seek(sync.t); quietUntil = now + 2000; }
         if (screenMode) follow();
         // A pause is acted on once it has lasted PAUSE_WAIT_MS, without waiting for the next once-a-second check.
         if (flipped && !playing) setTimeout(() => { if (screenMode) follow(); }, PAUSE_WAIT_MS + 30);
@@ -359,6 +362,18 @@
         softAllowedAt = performance.now() + SOFT_REST_MS;
     }
 
+    let lastReport = 0;
+    function reportPosition(buffering) {
+        const now = performance.now();
+        if (now - lastReport < 900 || !loadedId || now < quietUntil) return;
+        lastReport = now;
+        fetch("/room/screenpos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: me.code, guest: me.id, id: loadedId, t: KN.player.time(), buffering: !!buffering, age: 0 }),
+        }).catch(() => {});
+    }
+
     function follow() {
         if (!screenMode || !playerReady || !sync) return renderScreen();
         const P = KN.player.STATE;
@@ -383,7 +398,10 @@
         // Pause only once the main screen has stayed paused for a moment (a flicker mustn't stop this one).
         if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING) && now - sync.changedAt > PAUSE_WAIT_MS) KN.player.pause();
         if (!sync.playing) KN.player.rate(1);
-        if (now >= quietUntil && st !== P.BUFFERING) {
+        if (sync.pace) {
+            // This screen sets the pace: tell the main screen where it is, and don't chase its position.
+            reportPosition(st === P.BUFFERING);
+        } else if (now >= quietUntil && st !== P.BUFFERING) {
             const drift = KN.player.time() - expected();   // + this screen is ahead, - behind
             offset = drift;
             if (sync.playing) {

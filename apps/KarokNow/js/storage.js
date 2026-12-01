@@ -24,6 +24,7 @@
         roomCode: "",
         roomKey: "",
         roomGuestControls: false,
+        roomScreenPace: false, // an extra screen sets the pace; this screen follows it
         roomDirectQr: false,  // put the http://192.168… address straight in the QR code
         roomAddress: 0,       // which of the computer's Wi-Fi addresses the QR code uses
     };

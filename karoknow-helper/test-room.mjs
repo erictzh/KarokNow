@@ -106,6 +106,12 @@ assert.equal(tv.last("sync").data.playing, false);
 assert.ok(tv.last("sync").data.age < 100);
 assert.equal(amy.events.filter((e) => e.event === "sync").length, 0, "singers don't get timing messages");
 assert.equal((await post("/room/sync", { code: "1234", key: "wrongkey99", sync: {} })).status, 403, "only the host sends timing");
+// The extra screen can tell the main screen where it is (only a screen of this room may)
+await post("/room/screenpos", { code: "1234", guest: "tv1", id: "bbbbbbbbbbb", t: 61.25, buffering: false });
+await wait(100);
+assert.equal(host2.last("screenpos").data.t, 61.25, "the main screen hears the extra screen's position");
+assert.equal((await post("/room/screenpos", { code: "1234", guest: "amy", id: "bbbbbbbbbbb", t: 1 })).status, 403, "singers can't send positions");
+assert.equal((await post("/room/screenpos", { code: "9999", guest: "tv1", id: "bbbbbbbbbbb", t: 1 })).status, 403, "wrong code");
 tv.stop(); await wait(150);
 assert.equal(host2.last("guests").data.screens, 0);
 

@@ -983,8 +983,30 @@
         if (IS_REMOTE || !KN.room.status.open || !KN.room.status.connected) return;
         const st = KN.player.state();
         const P = KN.player.STATE;
-        KN.room.sync({ id: playing.songId || "", t: KN.player.time(), playing: !!playing.songId && (st === P.PLAYING || st === P.BUFFERING) });
+        KN.room.sync({ id: playing.songId || "", t: KN.player.time(), playing: !!playing.songId && (st === P.PLAYING || st === P.BUFFERING), pace: !!S.roomScreenPace, seq: restartSeq });
     }
+    /* A restart pressed on this screen must reach the extra screen even when it sets the pace. */
+    let restartSeq = 0;
+    const realRestart = KN.player.restart;
+    KN.player.restart = function () { restartSeq++; realRestart.apply(KN.player, arguments); setTimeout(sendSync, 300); };
+
+    /* "The extra screen sets the pace": this screen follows the position the extra screen reports. */
+    let screenPos = null;   // { id, t, buffering, at }
+    let paceJumpAt = 0;
+    KN.room.onScreenPos = function (d) {
+        screenPos = { id: d.id, t: Number(d.t) || 0, buffering: !!d.buffering, at: performance.now() - (Number(d.age) || 0) };
+    };
+    setInterval(function () {
+        if (!S.roomScreenPace || !screenPos || IS_REMOTE) return;
+        const P = KN.player.STATE;
+        if (!playing.songId || screenPos.id !== playing.songId || KN.player.state() !== P.PLAYING) return;
+        if (performance.now() - screenPos.at > 6000 || screenPos.buffering) return;   // stale, or the TV is waiting: keep going
+        const want = screenPos.t + (performance.now() - screenPos.at) / 1000;
+        const drift = KN.player.time() - want;
+        if (Math.abs(drift) > 3 && performance.now() - paceJumpAt > 6000) { KN.player.rate(1); KN.player.seek(want + 0.4); paceJumpAt = performance.now(); }
+        else if (Math.abs(drift) > 0.6) KN.player.rate(drift < 0 ? 1.25 : 0.75);
+        else if (Math.abs(drift) < 0.2) KN.player.rate(1);
+    }, 1000);
     setInterval(() => {
         const st = KN.player.state();
         if (KN.room.status.screens && (st === KN.player.STATE.PLAYING)) sendSync();
@@ -1013,6 +1035,7 @@
         const st = KN.room.status;
         $("kn-room-toggle").checked = st.open;
         $("kn-room-controls").checked = !!S.roomGuestControls;
+        $("kn-room-pace").checked = !!S.roomScreenPace;
         $("kn-room-directqr").checked = !!S.roomDirectQr;
         $("kn-room-show").disabled = !st.connected;
         $("kn-room-start").hidden = !st.open || st.connected;
@@ -1086,6 +1109,7 @@
             if (e.target.checked) openRoom(false);
             else { S.roomOpen = false; save(); KN.room.stop(); }
         });
+        $("kn-room-pace").addEventListener("change", (e) => { S.roomScreenPace = e.target.checked; save(); if (!e.target.checked) KN.player.rate(1); sendSync(); });
         $("kn-room-controls").addEventListener("change", (e) => { S.roomGuestControls = e.target.checked; save(); publishRoom(); });
         $("kn-room-directqr").addEventListener("change", (e) => { S.roomDirectQr = e.target.checked; save(); renderRoom(); });
         $("kn-room-newcode").addEventListener("click", () => openRoom(true));
