@@ -1130,7 +1130,7 @@
     }
 
     /* Words (lyrics) a singer pasted on a phone: shown over the right half of the video, scrolling as the phone scrolls. */
-    const lyricsView = KN.lyrics.mount($("kn-ly-box"), { scale: 0.04 });
+    const lyricsView = KN.lyrics.mount($("kn-ly-box"), { scale: 0.04, panel: $("kn-lyrics") });
     let lyricsHidden = false;
     KN.room.onLyrics = function (d) {
         const panel = $("kn-lyrics");

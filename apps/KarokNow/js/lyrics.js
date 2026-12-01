@@ -21,7 +21,7 @@
         el.appendChild(txt);
         box.appendChild(el);
 
-        let text = "", rev = -1, pos = 0, auto = false, secs = 240, lh = 1.5, base = clock(), cur = 0;
+        let text = "", rev = -1, pos = 0, auto = false, secs = 240, lh = 1.5, bg = 0.72, base = clock(), cur = 0;
         let userUntil = 0, wasUser = false, lastEmit = 0, emitTimer = 0, lastW = 0, lastH = 0, raf = 0, alive = true;
 
         const range = () => Math.max(0, el.scrollHeight - el.clientHeight);
@@ -31,6 +31,7 @@
             const w = box.clientWidth || 300, h = el.clientHeight || box.clientHeight || 200;
             lastW = w; lastH = h;
             txt.style.lineHeight = String(lh);
+            if (opt.panel) opt.panel.style.background = "rgba(0, 0, 0, " + bg + ")"; // how see-through the black box is
             txt.style.fontSize = Math.max(opt.min || 14, Math.round(w * (opt.scale || 0.07))) + "px";
             // Empty space above and below, so the first and last lines can reach the middle of the page.
             txt.style.paddingTop = Math.round(h * 0.4) + "px";
@@ -102,6 +103,7 @@
                 auto = !!d.auto;
                 secs = Math.max(20, Number(d.secs) || 240);
                 lh = Math.min(3, Math.max(1, Number(d.lh) || 1.5));
+                bg = d.bg === undefined ? bg : Math.min(1, Math.max(0, Number(d.bg)));
                 base = clock() - (Number(d.age) || 0);
                 if (newText) { cur = 0; el.scrollTop = 0; }
                 fit();
@@ -114,6 +116,7 @@
                 if (p.auto !== undefined) { pos = frac(); base = clock(); cur = pos; auto = !!p.auto; }
                 if (p.secs !== undefined) { if (auto) { pos = frac(); base = clock(); cur = pos; } secs = Math.max(20, Number(p.secs) || 240); }
                 if (p.lh !== undefined) { lh = Math.min(3, Math.max(1, Number(p.lh) || 1.5)); fit(); }
+                if (p.bg !== undefined) { bg = Math.min(1, Math.max(0, Number(p.bg))); fit(); }
                 if (p.pos !== undefined) { pos = p.pos; base = clock(); }
                 kick();
             },
@@ -125,6 +128,7 @@
             auto() { return auto; },
             secs() { return secs; },
             lh() { return lh; },
+            bg() { return bg; },
             current() { return frac(); },
             destroy() { alive = false; clearTimeout(emitTimer); if (el.parentNode) el.parentNode.removeChild(el); },
         };

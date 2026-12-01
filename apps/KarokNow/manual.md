@@ -261,7 +261,7 @@ Some karaoke videos only have the music. A singer can put the words on the scree
 
 1. On the phone (joined to the room), open the **Lyrics** tab and paste the words. Copy them from Google or any lyrics site.
 2. Press **Show on the screens**. The words appear in a see-through black box over the whole video, centred, on the tablet and on every extra screen (TV, car).
-3. **Scroll on the phone** and the tablet and TV scroll with it. Or press **Start scrolling** and the words move by themselves. Use the **Slower / Faster** slider to match the song, and drag the words with your finger any time to catch up. Scrolling carries on from where you leave it. The **Tight / Roomy** slider changes the space between lines on every screen, and **Bigger view** makes the words fill the phone's screen (press **Close** to come back).
+3. **Scroll on the phone** and the tablet and TV scroll with it. Or press **Start scrolling** and the words move by themselves. Use the **Slower / Faster** slider to match the song, and drag the words with your finger any time to catch up. Scrolling carries on from where you leave it. The **Tight / Roomy** slider changes the space between lines and the **See-through / Solid** slider changes how dark the box is, on every screen, and **Bigger view** makes the words fill the phone's screen (press **Close** to come back).
 
 The words go away when the song changes. Press **Remove them** to take them off earlier, or **Change the words** to fix a mistake. On the TV, tap the top edge and press **Words: on** to hide them there; on the tablet, press the **x** on the words. Any singer's phone can do this; the last phone to scroll is the one everyone follows. The helper needs to be up to date for this (run the update, then start it again).
 

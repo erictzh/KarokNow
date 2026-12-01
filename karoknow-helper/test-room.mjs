@@ -122,7 +122,7 @@ await post("/room/sync", { code: "1234", key: "secretkey1", sync: { id: "aaaaaaa
 assert.equal((await post("/room/lyrics", { code: "1234", guest: "tv2", action: "set", text: "no" })).status, 403, "extra screens can't paste words");
 assert.equal((await post("/room/lyrics", { code: "9999", guest: "amy1", action: "set", text: "no" })).status, 403, "wrong code");
 assert.equal((await post("/room/lyrics", { code: "1234", guest: "amy1", action: "set", text: "   " })).status, 400, "empty words are refused");
-const lset = await (await post("/room/lyrics", { code: "1234", guest: "amy1", action: "set", text: "Line one\r\nLine two\n\n\n\n\n\nLine three", pos: 0, auto: false, secs: 200, lh: 1.8 })).json();
+const lset = await (await post("/room/lyrics", { code: "1234", guest: "amy1", action: "set", text: "Line one\r\nLine two\n\n\n\n\n\nLine three", pos: 0, auto: false, secs: 200, lh: 1.8, bg: 0.4 })).json();
 await wait(100);
 for (const who of [host2, tv2, amy]) {
     const e = who.last("lyrics").data;
@@ -134,7 +134,7 @@ await wait(1100);
 await post("/room/lyrics", { code: "1234", guest: "amy1", action: "move", rev: lset.rev, pos: 0.4, auto: true, secs: 120 });
 await wait(100);
 const mv = tv2.last("lyrics").data;
-assert.equal(mv.lh, 1.8, "line spacing is kept"); assert.equal(mv.pos, 0.4); assert.equal(mv.auto, true); assert.equal(mv.secs, 120); assert.equal(mv.text, undefined, "a move doesn't resend the words");
+assert.equal(mv.lh, 1.8, "line spacing is kept"); assert.equal(mv.bg, 0.4, "see-through is kept"); assert.equal(mv.pos, 0.4); assert.equal(mv.auto, true); assert.equal(mv.secs, 120); assert.equal(mv.text, undefined, "a move doesn't resend the words");
 assert.equal((await post("/room/lyrics", { code: "1234", guest: "amy1", action: "move", rev: lset.rev + 5, pos: 0.9 })).status, 409, "a move for other words is refused");
 // A screen joining late gets the words and where they are
 const tv3 = listen("/room/events?role=guest&code=1234&guest=tv3&name=&screen=1");
