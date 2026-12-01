@@ -997,10 +997,11 @@
         screenPos = { id: d.id, t: Number(d.t) || 0, buffering: !!d.buffering, at: performance.now() - (Number(d.age) || 0) };
     };
     setInterval(function () {
-        if (!S.roomScreenPace || !screenPos || IS_REMOTE) return;
+        if (IS_REMOTE) return;
         const P = KN.player.STATE;
+        // No TV linked, switched off, the TV went quiet (over 6 s), or it is waiting: play at normal speed on our own clock.
+        if (!S.roomScreenPace || !screenPos || !KN.room.status.screens || performance.now() - screenPos.at > 6000 || screenPos.buffering) { KN.player.rate(1); return; }
         if (!playing.songId || screenPos.id !== playing.songId || KN.player.state() !== P.PLAYING) return;
-        if (performance.now() - screenPos.at > 6000 || screenPos.buffering) return;   // stale, or the TV is waiting: keep going
         const want = screenPos.t + (performance.now() - screenPos.at) / 1000;
         const drift = KN.player.time() - want;
         if (Math.abs(drift) > 3 && performance.now() - paceJumpAt > 6000) { KN.player.rate(1); KN.player.seek(want + 0.4); paceJumpAt = performance.now(); }
