@@ -1019,6 +1019,7 @@
             playlist: pl.name,
             shuffle: !!S.shuffle,
             guestControls: !!S.roomGuestControls,
+            settings: { pace: !!S.roomScreenPace, muted: !!S.mainMuted, repeat: S.repeat || "off" },
         };
     }
 
@@ -1108,7 +1109,21 @@
         const mayAdmin = known ? !!r.admin : !!S.roomGuestControls;
         const mayControl = known ? !!(r.admin || r.owner) : !!S.roomGuestControls;
         const deny = (t) => KN.room.reply(r.guest, t, false);
-        if (["savelyrics", "play", "playnext", "remove"].includes(r.action) && !mayAdmin) return deny("Only the host or an admin can do that.");
+        if (["savelyrics", "play", "playnext", "remove", "setting"].includes(r.action) && !mayAdmin) return deny("Only the host or an admin can do that.");
+        if (r.action === "setting") {
+            const v = r.value;
+            if (r.key === "everyoneAdmin") S.roomGuestControls = !!v;
+            else if (r.key === "pace") { S.roomScreenPace = !!v; if (!v) KN.player.rate(1); sendSync(); }
+            else if (r.key === "muted") { S.mainMuted = !!v; applySound(); renderSound(); }
+            else if (r.key === "shuffle") { S.shuffle = !!v; renderModes(); }
+            else if (r.key === "repeat" && ["off", "one", "all"].includes(v)) { S.repeat = v; renderModes(); }
+            else return deny("Unknown setting.");
+            save();
+            renderRoom();
+            publishRoom();
+            toast(who + " changed a room setting.");
+            return KN.room.reply(r.guest, "Done.");
+        }
         if (["toggle", "next", "prev", "restart"].includes(r.action) && !mayControl) return deny("You can use these buttons while one of your own songs is playing.");
         if (r.action === "savelyrics") {
             const s = saveShownLyrics();

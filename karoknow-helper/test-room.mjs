@@ -214,6 +214,21 @@ assert.equal(ben2.last("state").data.you.role, "admin", "the role came back with
 await post("/room/reply", { code: "1234", key: "secretkey1", guest: "ben9", text: "Added", added: true });
 await wait(100);
 assert.equal(host2.last("guests").data.people.find((x) => x.pid === benRec.pid).added, 1);
+// Settings from an admin phone
+await wait(1600);
+assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "bogus", value: true })).status, 400, "unknown settings are refused");
+await wait(1600);
+assert.equal((await post("/room/request", { code: "1234", guest: "ben9", action: "setting", key: "repeat", value: "all" })).status, 200, "an admin may change a setting");
+await wait(100);
+const sq = host2.last("request").data;
+assert.equal(sq.action, "setting"); assert.equal(sq.key, "repeat"); assert.equal(sq.value, "all");
+await wait(1600);
+assert.equal((await post("/room/request", { code: "1234", guest: "amy1", action: "setting", key: "everyoneAdmin", value: false })).status, 403, "everyone-is-admin phones may not change who is an admin");
+await post("/room/state", { code: "1234", key: "secretkey1", state: { now: { id: "aaaaaaaaaaa", title: "Song A" }, guestControls: false } });
+await wait(1700);
+assert.equal((await post("/room/request", { code: "1234", guest: "amy1", action: "setting", key: "shuffle", value: true })).status, 403, "a plain user may not");
+// An admin removes a normal guest, but not another admin
+assert.equal((await post("/room/kick", { code: "1234", guest: "ben9", pid: benRec.pid })).status, 403, "not themselves / not admins");
 // Removing someone
 assert.equal((await post("/room/kick", { code: "1234", guest: "ben9", pid: a2.pid })).status, 403, "only the host removes");
 assert.equal((await post("/room/kick", { code: "1234", key: "secretkey1", pid: a2.pid })).status, 200);

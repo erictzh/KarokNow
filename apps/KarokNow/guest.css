@@ -219,6 +219,21 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-q-actions { flex: 0 0 100%; display: flex; gap: 8px; padding-top: 8px; }
 .g-q-actions button { flex: 1 1 0; min-height: 38px; font-size: 13px; }
 .g-ly-locked { margin-bottom: 8px; }
+.g-top-btns { display: flex; gap: 8px; align-items: center; }
+.g-top-btns button[hidden] { display: none; }
+/* Room settings (admins): a pop-up over the page. */
+.g-set-back { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; background: rgba(0, 0, 0, 0.6); }
+.g-set { position: fixed; z-index: 71; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); max-width: 440px; margin: 0 auto; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); }
+.g-set[hidden], .g-set-back[hidden] { display: none; }
+.g-set-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--ui-border); font-weight: 600; }
+.g-set-head button { min-height: 36px; border-color: transparent; background: transparent; }
+.g-set-body { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+.toggle-row { display: flex; gap: 12px; cursor: pointer; }
+.toggle-switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: 0 0 auto; margin-top: 2px; }
+.g-toggle { padding: 10px 0; border-bottom: 1px solid var(--ui-border); align-items: flex-start; }
+.g-toggle small { display: block; color: var(--ui-fg-muted); font-size: 12px; margin-top: 2px; }
+.g-set-select { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; font-size: 14px; }
+.g-set-select select { min-height: 40px; font-size: 14px; background: var(--ui-bg-alt); color: var(--ui-fg); border: 1px solid var(--ui-border); border-radius: 8px; padding: 0 10px; }
 /* A short message at the bottom, so answers show whichever tab is open. */
 .g-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 40; padding: 10px 14px; border-radius: 10px; background: #2a211f; border: 1px solid var(--ui-border); font-size: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .g-toast[hidden] { display: none; }

@@ -341,11 +341,14 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             return true;
         }
 
-        // The host removes someone: they are sent away and can't come back until the code changes.
+        // The host (or an admin, for a normal guest) removes someone: they are sent away and can't come back until the code changes.
         if (p === "/room/kick") {
-            if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }
+            const isHost = room.host && body.code === room.code && body.key === room.hostKey;
+            const me = room.guests.get(clean(body.guest, 40));
+            if (!isHost && (!room.code || body.code !== room.code || !me || !isRealAdmin(me))) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
             const target = [...room.people.values()].find((x) => x.pid === clean(body.pid, 20));
             if (!target) { json(res, 404, { error: "That person isn't in the room." }); return true; }
+            if (!isHost && (target.role === "admin" || personOf(me) === target)) { json(res, 403, { error: "An admin can't be removed by another admin. Ask the host." }); return true; }
             room.blocked.add(target.dev);
             for (const [gid, g] of [...room.guests]) if (g.dev === target.dev) { push(g.res, "denied", { error: "The host removed you from the room." }); g.res.end(); room.guests.delete(gid); }
             room.people.delete(target.dev);
@@ -362,11 +365,19 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             const t = now();
             if (t - (room.lastRequest.get(id) || 0) < limits.guestRequestGapMs) { json(res, 429, { error: "Slow down a little and try again." }); return true; }
             const action = body.action;
-            if (!["add", "toggle", "next", "prev", "restart", "savelyrics", "play", "playnext", "remove"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
+            if (!["add", "toggle", "next", "prev", "restart", "savelyrics", "play", "playnext", "remove", "setting"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
             if (["add", "play", "playnext", "remove"].includes(action) && !ID_RE.test(String(body.id || ""))) { json(res, 400, { error: "That isn't a YouTube video." }); return true; }
             const gst = room.guests.get(id);
             const admin = isAdmin(gst), owner = isOwner(gst);
             if (["toggle", "next", "prev", "restart"].includes(action) && !(admin || owner)) { json(res, 403, { error: "You can use these buttons while one of your own songs is playing." }); return true; }
+            if (action === "setting") {
+                // Only these settings, with sane values; "everyone is an admin" needs a real admin (it is a kind of promoting).
+                const SETTINGS = { everyoneAdmin: "bool", pace: "bool", muted: "bool", shuffle: "bool", repeat: ["off", "one", "all"] };
+                const rule = SETTINGS[body.key];
+                const valid = rule === "bool" ? typeof body.value === "boolean" : Array.isArray(rule) && rule.includes(body.value);
+                if (!valid) { json(res, 400, { error: "Unknown setting." }); return true; }
+                if (body.key === "everyoneAdmin" ? !isRealAdmin(gst) : !admin) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
+            }
             if (["savelyrics", "play", "playnext", "remove"].includes(action) && !admin) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
             room.lastRequest.set(id, t);
             push(room.host, "request", {
@@ -376,6 +387,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 name: room.guests.get(id).name || clean(body.name, 30),
                 action,
                 id: ["add", "play", "playnext", "remove"].includes(action) ? body.id : undefined,
+                key: action === "setting" ? body.key : undefined,
+                value: action === "setting" ? body.value : undefined,
                 title: action === "add" ? clean(body.title, 200) : undefined,
                 channel: action === "add" ? clean(body.channel, 100) : undefined,
             });

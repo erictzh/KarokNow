@@ -273,6 +273,7 @@ Everyone who joins is a **user**. You (the main screen) decide who is an **admin
 - **Make everyone an admin** is one switch for a relaxed party: every phone gets the admin powers, except making other people admins.
 - Two people with the same name get "(2)" after the second name, so you can tell them apart. A song counts as someone's own by who added it (or by the name on it).
 - Tap a song in the **Queue** tab on an admin phone to get **Play now**, **Play next** and **Remove**.
+- An admin phone has a **Settings** button next to **Leave**. It opens **Room settings**: make everyone an admin (only a real admin can change this), sound from the main screen, the extra screen (TV) sets the pace, shuffle and repeat. The **People** tab also has **Remove** for normal guests (an admin can't remove another admin; only the tablet can).
 
 ### Words for songs that have no lyrics on screen
 

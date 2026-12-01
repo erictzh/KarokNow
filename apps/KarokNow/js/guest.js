@@ -89,6 +89,7 @@
         $("g-room").hidden = true;
         $("g-join").hidden = false;
         $("g-leave").hidden = true;
+        $("g-settings-btn").hidden = true;
         document.body.classList.remove("g-in-room");
         $("g-name").value = me.name || "";
         $("g-code").value = me.code || "";
@@ -115,7 +116,7 @@
         banner("Connecting…");
         es = new EventSource("/room/events?role=guest&code=" + encodeURIComponent(me.code) + "&guest=" + encodeURIComponent(me.id)
             + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : "&dev=" + encodeURIComponent(dev) + "&device=" + encodeURIComponent(deviceLabel())));
-        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); renderRole(); if (screenMode) renderScreen(); });
+        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); renderRole(); if (!$("g-set").hidden) renderSettings(); if (screenMode) renderScreen(); });
         es.addEventListener("people", (e) => { people = JSON.parse(e.data).people || []; renderPeople(); });
         es.addEventListener("sync", (e) => onSync(JSON.parse(e.data)));
         es.addEventListener("lyrics", (e) => onLyrics(JSON.parse(e.data)));
@@ -153,11 +154,41 @@
     function renderRole() {
         $("g-admin-tag").hidden = !isRealAdmin();
         $("g-tab-people").hidden = !isRealAdmin();
+        $("g-settings-btn").hidden = !isRealAdmin();
+        if (!isRealAdmin()) closeSettings();
         $("g-tab-add").textContent = isRealAdmin() ? "Add" : "Add a song"; // keeps four tabs on one line
         if (!isRealAdmin() && !$("g-pane-people").hidden) showTab("add");
         renderLyrics();
         renderPeople();
     }
+
+    /* Room settings (real admins): the main screen's own switches, from the phone. */
+    function renderSettings() {
+        if (!room) return;
+        const st = room.settings || {};
+        const set = (id, v) => { const el = $(id); if (document.activeElement !== el) el.checked = !!v; };
+        set("g-set-everyone", room.guestControls);
+        set("g-set-sound", !st.muted);
+        set("g-set-pace", st.pace);
+        set("g-set-shuffle", room.shuffle);
+        if (document.activeElement !== $("g-set-repeat")) $("g-set-repeat").value = st.repeat || "off";
+        $("g-set-code").textContent = room.code || me.code || "";
+    }
+    function openSettings() { renderSettings(); $("g-set-back").hidden = false; $("g-set").hidden = false; }
+    function closeSettings() { $("g-set-back").hidden = true; $("g-set").hidden = true; }
+    $("g-settings-btn").addEventListener("click", openSettings);
+    $("g-set-close").addEventListener("click", closeSettings);
+    $("g-set-back").addEventListener("click", closeSettings);
+    const setting = (id, key, valueOf) => $(id).addEventListener("change", async () => {
+        const ok = await request({ action: "setting", key, value: valueOf() });
+        if (!ok) { renderSettings(); flash(lastRequestError || "That didn't work.", true); } // the switch goes back to what the main screen really has
+        else flash("Done.");
+    });
+    setting("g-set-everyone", "everyoneAdmin", () => $("g-set-everyone").checked);
+    setting("g-set-sound", "muted", () => !$("g-set-sound").checked);
+    setting("g-set-pace", "pace", () => $("g-set-pace").checked);
+    setting("g-set-shuffle", "shuffle", () => $("g-set-shuffle").checked);
+    setting("g-set-repeat", "repeat", () => $("g-set-repeat").value);
 
     /* The People tab (real admins): make others admin or a normal guest. */
     function renderPeople() {
@@ -187,6 +218,20 @@
                     } catch (e) { msg($("g-msg"), "Couldn't reach the room.", "warn"); }
                 });
                 li.appendChild(btn);
+                if (p.role !== "admin") {
+                    const rm = document.createElement("button");
+                    rm.type = "button";
+                    rm.textContent = "Remove";
+                    rm.title = "Remove from the room until the host makes a new code";
+                    rm.addEventListener("click", async () => {
+                        if (!confirm("Remove " + p.name + " from the room? They can't come back until the host makes a new code.")) return;
+                        try {
+                            const r = await fetch("/room/kick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: me.code, guest: me.id, pid: p.pid }) });
+                            if (!r.ok) { const d = await r.json().catch(() => ({})); flash(d.error || "That didn't work.", true); }
+                        } catch (e) { flash("Couldn't reach the room.", true); }
+                    });
+                    li.appendChild(rm);
+                }
             }
             ul.appendChild(li);
         }
@@ -269,7 +314,9 @@
     }
 
     /* ---- Asking the host ---- */
+    let lastRequestError = "";
     async function request(body) {
+        lastRequestError = "";
         try {
             const r = await fetch("/room/request", {
                 method: "POST",
@@ -278,6 +325,7 @@
             });
             if (r.ok) return true;
             const d = await r.json().catch(() => ({}));
+            lastRequestError = d.error || "That didn't work. Try again.";
             msg($("g-msg"), d.error || "That didn't work. Try again.", "warn");
             if (!$("g-pane-lyrics").hidden) msg($("g-ly-msg"), d.error || "That didn't work. Try again.", "warn");
             if ($("g-pane-add").hidden) flash(d.error || "That didn't work. Try again.", true);

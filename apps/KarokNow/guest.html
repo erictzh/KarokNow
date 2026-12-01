@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../shared/styles/tokens.css">
 <link rel="stylesheet" href="../../shared/styles/buttons.css">
 <link rel="stylesheet" href="../../shared/styles/scrollbars.css">
+<link rel="stylesheet" href="../../shared/styles/toggle.css">
 <link rel="stylesheet" href="../../shared/styles/displaySettings.css">
 <link rel="stylesheet" href="guest.css">
 <link rel="stylesheet" href="lyrics.css">
@@ -17,7 +18,10 @@
 
 <header class="g-top">
   <div class="g-brand"><div class="kn-wordmark"><span class="kn-w-karok">Karok</span><span class="kn-w-now">Now</span></div><span id="g-admin-tag" class="g-tag" hidden>Admin</span></div>
-  <button type="button" id="g-leave" hidden>Leave</button>
+  <div class="g-top-btns">
+    <button type="button" id="g-settings-btn" hidden title="Room settings (admins)">Settings</button>
+    <button type="button" id="g-leave" hidden>Leave</button>
+  </div>
 </header>
 
 <main class="g-main">
@@ -158,6 +162,22 @@
     <button type="button" id="g-screen-back">Back to the room</button>
   </div>
 </section>
+
+<!-- Room settings (admins) -->
+<div id="g-set-back" class="g-set-back" hidden></div>
+<div id="g-set" class="g-set" role="dialog" aria-labelledby="g-set-title" hidden>
+  <div class="g-set-head"><span id="g-set-title">Room settings</span><button type="button" id="g-set-close" aria-label="Close">&#10005;</button></div>
+  <div class="g-set-body">
+    <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-everyone"><span class="toggle-slider"></span></span><span>Make everyone an admin<small>They still can't make others admin.</small></span></label>
+    <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-sound"><span class="toggle-slider"></span></span><span>Sound from the main screen<small>Turn off when another screen (the car) plays the sound.</small></span></label>
+    <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-pace"><span class="toggle-slider"></span></span><span>The extra screen (TV) sets the pace<small>The main screen follows the TV, so the TV never jumps.</small></span></label>
+    <label class="toggle-row g-toggle"><span class="toggle-switch"><input type="checkbox" id="g-set-shuffle"><span class="toggle-slider"></span></span><span>Shuffle</span></label>
+    <label class="g-set-select">Repeat
+      <select id="g-set-repeat"><option value="off">Off</option><option value="one">This song</option><option value="all">All songs</option></select>
+    </label>
+    <div class="g-help">Room code <b id="g-set-code"></b>. Who is here, and who is an admin, is on the People tab.</div>
+  </div>
+</div>
 
 <div id="g-toast" class="g-toast" role="status" aria-live="polite" hidden></div>
 
