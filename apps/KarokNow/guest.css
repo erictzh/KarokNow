@@ -191,10 +191,13 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
     color: var(--ui-fg-muted);
     font-size: 15px;
     font-weight: 600;
+    white-space: nowrap;   /* the count stays beside the name, even with four tabs */
+    padding-left: 4px;
+    padding-right: 4px;
 }
 .g-tab:hover { background: transparent; color: var(--ui-fg); }
 .g-tab[aria-selected="true"] { color: var(--ui-fg); border-bottom-color: var(--ui-accent); }
-.g-count { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--ui-bg-alt); color: var(--ui-fg-muted); font-size: 12px; font-weight: 600; text-align: center; }
+.g-count { display: inline-block; min-width: 20px; margin-left: 2px; padding: 1px 6px; border-radius: 999px; background: var(--ui-bg-alt); color: var(--ui-fg-muted); font-size: 12px; font-weight: 600; text-align: center; }
 .g-count:empty { display: none; }
 .g-tab[aria-selected="true"] .g-count { background: var(--ui-accent); color: #fff; }
 .g-count.is-bump { animation: g-bump 0.6s ease; }
