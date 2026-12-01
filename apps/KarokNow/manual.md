@@ -89,18 +89,20 @@ It never signs in to YouTube, never downloads videos or sound, and has nothing t
 2. [Download KarokNow](https://github.com/erictzh/KarokNow/archive/refs/heads/main.zip), right-click the ZIP and choose **Extract All**.
 3. Open the extracted folder, then **karoknow-helper**.
 4. Double-click **setup-windows.cmd** once. This lets the **Start the helper** button in KarokNow's Settings open the helper next time.
-5. Double-click **start-helper.cmd**. The first time, it spends a minute installing. Leave its window open while you sing.
+5. Double-click **start-helper.cmd**. It first gets the newest KarokNow, then starts the helper. The first time it also spends a minute installing. Leave its window open while you sing.
    - If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
 6. Open **https://erictzh.github.io/KarokNow/** (not the files you downloaded), go to Settings, choose the helper and press **Check**. If the browser asks to reach devices on your network, allow it.
 
-Next time, just press **Start the helper** in Settings, or double-click **start-helper.cmd**.
+**Next time:** double-click **start-helper.cmd** again, or press **Start the helper** in KarokNow's Settings (after the one-time **setup-windows.cmd**). Each start gets the newest KarokNow first, so you never have to download the ZIP again. The same folder also has **update-helper.cmd** (only gets the newest version, without starting) and **check-search.cmd** (one test search, if searching stops working).
 
 ### Set it up on a Mac
 
 1. Install **Node.js** from https://nodejs.org.
 2. [Download KarokNow](https://github.com/erictzh/KarokNow/archive/refs/heads/main.zip) and open the ZIP.
-3. In the **karoknow-helper** folder, double-click **start-helper.command**. The first time, macOS may say it's from an unknown developer: right-click it, choose **Open**, then **Open** again. Leave its window open.
+3. In the **karoknow-helper** folder, double-click **start-helper.command**. It first gets the newest KarokNow, then starts the helper. The first time, macOS may say it's from an unknown developer: right-click it, choose **Open**, then **Open** again. Leave its window open.
 4. On https://erictzh.github.io/KarokNow/, go to Settings, choose the helper and press **Check**.
+
+**Next time:** double-click **start-helper.command** again. The same folder also has **update-helper.command** (only gets the newest version) and **check-search.command** (one test search).
 
 ### Set it up on an Android tablet or phone
 
@@ -125,17 +127,32 @@ Next time, just press **Start the helper** in Settings, or double-click **start-
 4. **Optional:** install **Termux:Boot** from F-Droid and open it once, and the helper starts by itself when the device turns on.
 5. Keep the device plugged in. In Termux's notification, tap **Acquire wakelock** so Android doesn't stop the helper.
 
-**Short commands:** after the setup, you can type these in Termux instead of the long ones:
+**Next time:** open Termux and type `karok`, or tap the home-screen button.
 
-| Type | What it does |
-| --- | --- |
-| `karok` | Gets the newest KarokNow, then starts the helper (stop it with CTRL, then c) |
-| `karok-update` | Only gets the newest KarokNow |
-| `karok-check` | One test search, to find out why searching fails |
+### Commands at a glance
+
+| | Start the helper (gets the newest KarokNow first) | Only get the newest KarokNow | One test search (if searching fails) |
+| --- | --- | --- | --- |
+| **Windows** | double-click `start-helper.cmd` | double-click `update-helper.cmd` | double-click `check-search.cmd` |
+| **Mac** | double-click `start-helper.command` | double-click `update-helper.command` | double-click `check-search.command` |
+| **Android (Termux)** | type `karok` (or tap the home-screen button) | type `karok-update` | type `karok-check` |
+
+On Windows and Mac these files are in the **karoknow-helper** folder. To stop the helper, close its window; in Termux, press CTRL, then c.
 
 When the helper starts, it shows its addresses, for example `http://192.168.1.20:8787`.
 
-**Keeping it up to date:** the page singers' phones open comes from the helper's own copy of KarokNow, not from the github.io site, so it updates only when the helper's copy does. The home-screen button fetches the newest version each time it starts the helper. To update by hand, stop the helper (CTRL, then c), type `cd ~/KarokNow && git pull`, and start it again. On Windows or Mac, download the ZIP again.
+**Keeping it up to date:** the page singers' phones and extra screens open comes from the helper's own copy of KarokNow, not from the github.io site, so it updates only when the helper's copy does. Every start above fetches the newest version first (it needs internet; if it can't, it says so and starts the version already there). If your copy is older than this feature (a ZIP you downloaded earlier has no `update.mjs` file), download the ZIP once more, or on Android type `cd ~/KarokNow && git pull`.
+
+### Starting it next time (every session)
+
+1. **Same network as before.** If the device running the helper shares a hotspot, turn the hotspot on first. Everyone (screens and singers) joins that hotspot or the same Wi-Fi.
+2. **Start the helper** with the command in the table above. Read the address it prints (**On your hotspot** or **On your Wi-Fi**): it can be different from last time.
+3. **On the screen that plays the songs,** open that address (bookmark it). KarokNow remembers your settings, so the room opens by itself with the same code (unless you pressed **Make a new code**).
+4. **On an extra screen (car, TV):** open its address again (bookmark it, or copy it from **Room** on the main screen), then press **Start with sound** or **Start without sound**.
+5. **Singers** scan the QR code on the main screen.
+6. **When you're done:** close the helper window, or press CTRL then c in Termux.
+
+If the helper's address changed, the old bookmarks won't open. Use the new address it printed.
 
 ### iPhone and iPad
 

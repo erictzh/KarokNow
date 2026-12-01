@@ -1,3 +1,3 @@
 /* Written by tools/build-number.mjs; don't edit by hand. */
 window.KN = window.KN || {};
-window.KN.BUILD = "82e6222";
+window.KN.BUILD = "bee4929";

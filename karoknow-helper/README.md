@@ -16,12 +16,13 @@ You need [Node.js](https://nodejs.org) (version 20 or newer). The first start in
 
 ### Windows
 
-- **Start:** double-click `start-helper.cmd`. A window opens; leave it open while you sing.
+- **Start:** double-click `start-helper.cmd`. It first gets the newest KarokNow, then starts the helper. A window opens; leave it open while you sing.
+- **Only update:** double-click `update-helper.cmd`. **Test search:** double-click `check-search.cmd` (close the helper first).
 - **Start from KarokNow's Settings:** double-click `setup-windows.cmd` once. After that, the **Start the helper** button in Settings opens the helper for you (your browser asks "Open KarokNow helper?"; you can tick "always allow"). `remove-windows.cmd` undoes it. If you move this folder, run the setup again.
 
 ### Mac
 
-Double-click `start-helper.command`. (The first time, macOS may say it's from an unknown developer: right-click it, choose Open, then Open again.)
+Double-click `start-helper.command`. It first gets the newest KarokNow, then starts the helper. (The first time, macOS may say it's from an unknown developer: right-click it, choose Open, then Open again.) `update-helper.command` only updates; `check-search.command` does one test search.
 
 ### Android (in Termux)
 
@@ -55,9 +56,19 @@ Chrome on Android can't start Termux, so KarokNow's **Start the helper** button 
 
 The helper can't run on them. Run it on a computer or an Android device on the same Wi-Fi.
 
+### Next time
+
+| | Start (gets the newest first) | Only update | Test search |
+| --- | --- | --- | --- |
+| Windows | `start-helper.cmd` | `update-helper.cmd` | `check-search.cmd` |
+| Mac | `start-helper.command` | `update-helper.command` | `check-search.command` |
+| Android (Termux) | `karok` | `karok-update` | `karok-check` |
+
+Updating means `update.mjs`: a git copy runs `git pull`; a downloaded ZIP is downloaded again and copied over (your `node_modules` and other files are left alone). With no internet it says so and starts the version already there.
+
 ### By hand (any computer)
 
-In this folder, run `npm install` once, then `npm start` each time. Press Ctrl+C to stop it.
+In this folder, run `npm install` once, then `npm start` each time. Press Ctrl+C to stop it. `node update.mjs` gets the newest KarokNow.
 
 ## Use it
 
