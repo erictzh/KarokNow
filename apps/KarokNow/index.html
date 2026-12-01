@@ -78,22 +78,20 @@
   <!-- Right: playlist -->
   <section id="kn-list-col" class="kn-list-col" aria-label="Playlist">
 
-    <div class="kn-seg" role="tablist" aria-label="Song source">
-      <button type="button" role="tab" id="kn-src-local" class="kn-seg-btn" aria-selected="true">Local playlist</button>
-      <button type="button" role="tab" id="kn-src-youtube" class="kn-seg-btn" aria-selected="false">YouTube playlist</button>
-    </div>
-
-    <div class="kn-pl-row">
-      <select id="kn-pl-select" aria-label="Playlist"></select>
-      <button type="button" id="kn-pl-new" title="New playlist">New</button>
-      <button type="button" id="kn-pl-rename" title="Rename playlist">Rename</button>
-      <button type="button" id="kn-pl-delete" title="Delete playlist">Delete</button>
-    </div>
-
-    <!-- On a phone (narrow screens): Add songs | Playlist as two tabs. Hidden on wide screens, which show both. -->
-    <div id="kn-tabs" class="kn-tabs" role="tablist" aria-label="Add songs or see the playlist">
-      <button type="button" role="tab" id="kn-tab-add" class="kn-tab" aria-selected="false">Add songs</button>
-      <button type="button" role="tab" id="kn-tab-list" class="kn-tab" aria-selected="true">Playlist <span id="kn-tab-count" class="kn-count"></span></button>
+    <!-- The only row above the songs: [Add songs] [Playlist: <name> v  count] [...]
+         The second tab is also the playlist picker (tap it while it is open); the ... button has Rename, Delete and the
+         YouTube playlist actions. With the Together layout there is no Add songs tab: the row is the picker and the ... button. -->
+    <div id="kn-tabs-wrap" class="kn-tabs-wrap">
+      <div id="kn-tabs" class="kn-tabs" role="tablist" aria-label="Add songs or see the playlist">
+        <button type="button" role="tab" id="kn-tab-add" class="kn-tab" aria-selected="false">Add songs</button>
+        <button type="button" role="tab" id="kn-tab-list" class="kn-tab kn-tab-picker" aria-selected="true" aria-haspopup="menu" aria-expanded="false" title="Playlist: tap again to choose another one">
+          <span class="kn-tab-label"><span class="kn-tab-prefix">Playlist: </span><span id="kn-tab-name">My songs</span></span>
+          <span class="kn-caret" aria-hidden="true">&#9662;</span>
+          <span id="kn-tab-count" class="kn-count"></span>
+        </button>
+        <button type="button" id="kn-pl-more" class="kn-more" aria-label="Playlist actions" aria-haspopup="menu" aria-expanded="false" title="Rename, delete, YouTube playlist actions">&#8943;</button>
+      </div>
+      <div id="kn-pop" class="kn-pop" role="menu" hidden></div>
     </div>
 
     <!-- Local: add songs -->
@@ -117,6 +115,7 @@
       </div>
       <div id="kn-add-msg" class="kn-help"></div>
     </div>
+    <button type="button" id="kn-yt-open" class="kn-linkbtn kn-yt-open">Load a whole YouTube playlist…</button>
 
     <!-- YouTube: load a playlist -->
     <div id="kn-add-youtube" class="kn-card" hidden>

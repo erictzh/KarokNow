@@ -50,52 +50,36 @@
         renderModes();
     }
 
+    /* The add area follows the open playlist: a local playlist gets the paste / search box (and a link to load a
+       YouTube playlist); a YouTube playlist gets the loader with Load again / Copy into a local playlist. */
+    let ytLoaderOpen = false;   // the "Load a YouTube playlist" box was opened on a local playlist
     function renderSource() {
-        const local = S.source === "local";
-        $("kn-src-local").setAttribute("aria-selected", String(local));
-        $("kn-src-youtube").setAttribute("aria-selected", String(!local));
-        $("kn-add-local").hidden = !local;
-        $("kn-add-youtube").hidden = local;
-        const pl = KN.playlist.current();
-        const yt = !local && pl && pl.source === "youtube";
+        const cur = KN.playlist.current();
+        const yt = !!cur && cur.source === "youtube";
+        $("kn-add-local").hidden = yt;
+        $("kn-add-youtube").hidden = !(yt || ytLoaderOpen);
+        $("kn-yt-open").hidden = yt || ytLoaderOpen;
+        $("kn-ytpl-reload").hidden = !yt;
+        $("kn-ytpl-import").hidden = !yt;
         $("kn-ytpl-reload").disabled = !yt;
-        $("kn-ytpl-import").disabled = !(yt && pl.songs.length);
-        if (yt && !$("kn-ytpl-link").value) $("kn-ytpl-link").value = "https://www.youtube.com/playlist?list=" + pl.youtubePlaylistId;
+        $("kn-ytpl-import").disabled = !(yt && cur.songs.length);
+        if (yt && !$("kn-ytpl-link").value) $("kn-ytpl-link").value = "https://www.youtube.com/playlist?list=" + cur.youtubePlaylistId;
     }
 
+    /* The open playlist's name, on the Playlist tab (which is also the picker). */
     function renderPlaylistSelect() {
-        const sel = $("kn-pl-select");
-        sel.textContent = "";
-        const lists = state.playlists.filter((p) => p.source === S.source);
-        for (const p of lists) {
-            const o = document.createElement("option");
-            o.value = p.id;
-            o.textContent = p.name + " (" + p.songs.length + ")";
-            sel.appendChild(o);
-        }
-        if (!lists.length) {
-            const o = document.createElement("option");
-            o.textContent = "No YouTube playlists yet";
-            o.value = "";
-            sel.appendChild(o);
-        }
         const cur = KN.playlist.current();
-        sel.value = cur && cur.source === S.source ? cur.id : "";
-        sel.disabled = !lists.length;
-        $("kn-pl-new").hidden = S.source !== "local";
-        $("kn-pl-rename").disabled = !cur || cur.source !== S.source;
-        $("kn-pl-delete").disabled = !cur || cur.source !== S.source;
+        $("kn-tab-name").textContent = cur ? cur.name : "No playlist";
+        $("kn-tab-list").title = "Playlist: " + (cur ? cur.name : "none") + ". Tap again to choose another one";
     }
 
     function renderSongs() {
-        const cur = KN.playlist.current();
-        const view = cur && cur.source === S.source ? cur : null;
-        // Show the "nothing yet" hint when the YouTube tab has no playlist.
+        const view = KN.playlist.current();
         if (!view) {
             $("kn-songs").textContent = "";
             const li = document.createElement("li");
             li.className = "kn-empty-list";
-            li.textContent = "Paste a YouTube playlist link in the Load a YouTube playlist box and press Load.";
+            li.textContent = "No playlist yet. Choose + New playlist… in the playlist menu.";
             $("kn-songs").appendChild(li);
             $("kn-count").textContent = "";
             setTabCount(0);
@@ -123,6 +107,7 @@
     }
 
     function showPanelTab(name, remember) {
+        if (typeof closePop === "function") closePop();
         const list = name === "list";
         document.body.classList.toggle("kn-tab-list", list);
         document.body.classList.toggle("kn-tab-add", !list);
@@ -141,7 +126,7 @@
         $("kn-layout-select").value = S.panelLayout === "side" ? "side" : "tabs";
         $("kn-layout-select").addEventListener("change", (e) => { S.panelLayout = e.target.value; save(); applyPanelLayout(); });
         $("kn-tab-add").addEventListener("click", () => showPanelTab("add", true));
-        $("kn-tab-list").addEventListener("click", () => showPanelTab("list", true));
+        $("kn-tab-list").addEventListener("click", onPlaylistTab);
         // Until the person chooses: Add songs when the playlist is empty, else the playlist.
         const cur = KN.playlist.current();
         showPanelTab(S.panelTab || (cur && cur.songs.length ? "list" : "add"), false);
@@ -239,8 +224,7 @@
     }
 
     function playFirst() {
-        const pl = KN.playlist.current();
-        const view = pl && pl.source === S.source ? pl : null;
+        const view = KN.playlist.current();
         const first = view && view.songs.find((s) => s.status !== "unplayable");
         if (first) playSong(view.id, first.id); // (in the playlist window this sends a command)
         else toast("Add a song first.");
@@ -330,58 +314,134 @@
         });
     }
 
-    /* ---- Source switcher and playlists ---- */
-    function setSource(src) {
-        S.source = src;
-        const cur = KN.playlist.current();
-        if (!cur || cur.source !== src) {
-            const first = state.playlists.find((p) => p.source === src);
-            S.currentPlaylistId = first ? first.id : S.currentPlaylistId;
-        }
-        save();
-        renderAll();
+    /* ---- Playlists: the picker (the Playlist tab), the ... menu and the YouTube loader ---- */
+    let popKind = null;        // "picker" | "more" | null
+    let deleteArmed = null;
+
+    function isTabbed() { return document.body.classList.contains("kn-stacked") || document.body.classList.contains("kn-tabs-on"); }
+
+    function closePop() {
+        popKind = null;
+        deleteArmed = null;
+        const pop = $("kn-pop");
+        pop.hidden = true;
+        pop.textContent = "";
+        $("kn-tab-list").setAttribute("aria-expanded", "false");
+        $("kn-pl-more").setAttribute("aria-expanded", "false");
+    }
+    function popTitle(pop, text) { const d = document.createElement("div"); d.className = "kn-pop-title"; d.textContent = text; pop.appendChild(d); }
+    function popLine(pop) { const d = document.createElement("div"); d.className = "kn-pop-line"; pop.appendChild(d); }
+    function popItem(pop, label, onClick, opts) {
+        opts = opts || {};
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "menuitem");
+        b.className = "kn-pop-item" + (opts.current ? " is-current" : "") + (opts.danger ? " is-danger" : "");
+        const t = document.createElement("span");
+        t.className = "kn-pop-label";
+        t.textContent = label;
+        b.appendChild(t);
+        if (opts.note) { const n = document.createElement("span"); n.className = "kn-pop-note"; n.textContent = opts.note; b.appendChild(n); }
+        b.addEventListener("click", (e) => { e.stopPropagation(); onClick(b); });
+        pop.appendChild(b);
+        return b;
     }
 
-    let deleteArmed = null;
-    function wirePlaylists() {
-        $("kn-src-local").addEventListener("click", () => setSource("local"));
-        $("kn-src-youtube").addEventListener("click", () => setSource("youtube"));
-        $("kn-pl-select").addEventListener("change", (e) => {
-            if (!e.target.value) return;
-            S.currentPlaylistId = e.target.value;
-            save();
-            $("kn-ytpl-link").value = "";
-            renderAll();
-        });
-        $("kn-pl-new").addEventListener("click", () => {
-            const name = prompt("Name of the new playlist:", "New playlist");
-            if (name === null) return;
-            KN.playlist.create(name.trim() || "New playlist", "local");
-        });
-        $("kn-pl-rename").addEventListener("click", () => {
-            const pl = KN.playlist.current();
-            if (!pl) return;
-            const name = prompt("New name:", pl.name);
-            if (name !== null) KN.playlist.rename(pl, name);
-        });
-        // Deleting asks for a second click on the same button.
-        $("kn-pl-delete").addEventListener("click", () => {
-            const pl = KN.playlist.current();
-            if (!pl) return;
-            const btn = $("kn-pl-delete");
-            if (deleteArmed !== pl.id) {
-                deleteArmed = pl.id;
-                btn.textContent = "Click again to delete";
-                btn.classList.add("is-choice");
-                setTimeout(() => { deleteArmed = null; btn.textContent = "Delete"; btn.classList.remove("is-choice"); }, 4000);
+    function choosePlaylist(id) {
+        closePop();
+        S.currentPlaylistId = id;
+        ytLoaderOpen = false;
+        save();
+        $("kn-ytpl-link").value = "";
+        renderAll();
+    }
+    function newPlaylist() {
+        const name = prompt("Name of the new playlist:", "New playlist");
+        if (name === null) return;
+        ytLoaderOpen = false;
+        KN.playlist.create(name.trim() || "New playlist", "local");
+    }
+    function renamePlaylist() {
+        const pl = KN.playlist.current();
+        if (!pl) return;
+        const name = prompt("New name:", pl.name);
+        if (name !== null) KN.playlist.rename(pl, name);
+    }
+    function deletePlaylist(pl) {
+        if (playing.plId === pl.id) { KN.player.stop(); playing = { plId: null, songId: null }; showEmpty("", ""); }
+        KN.playlist.remove(pl);
+        toast("Deleted \"" + pl.name + "\".");
+    }
+    /* Opens the "Load a YouTube playlist" box (on the Add songs tab), optionally with a link already in it. */
+    function openYtLoader(link) {
+        ytLoaderOpen = true;
+        renderSource();
+        showPanelTab("add", false);
+        const el = $("kn-ytpl-link");
+        if (link) el.value = link;
+        setTimeout(() => el.focus(), 50);
+    }
+
+    function openPicker(pop) {
+        const cur = KN.playlist.current();
+        const groups = [["local", "My playlists"], ["youtube", "YouTube playlists"]];
+        for (const g of groups) {
+            const lists = state.playlists.filter((p) => p.source === g[0]);
+            if (!lists.length) continue;
+            popTitle(pop, g[1]);
+            for (const p of lists) popItem(pop, p.name, () => choosePlaylist(p.id), { current: !!cur && cur.id === p.id, note: String(p.songs.length) });
+        }
+        popLine(pop);
+        popItem(pop, "+ New playlist…", () => { closePop(); newPlaylist(); });
+        popItem(pop, "+ Load a YouTube playlist…", () => { closePop(); openYtLoader(); });
+    }
+    function openMore(pop) {
+        const cur = KN.playlist.current();
+        if (!cur) return;
+        if (cur.source === "youtube") {
+            popItem(pop, "Load again from YouTube", () => { closePop(); $("kn-ytpl-reload").click(); });
+            popItem(pop, "Copy into a local playlist", () => { closePop(); $("kn-ytpl-import").click(); });
+        }
+        popItem(pop, "Rename…", () => { closePop(); renamePlaylist(); });
+        // Deleting asks for a second tap on the same item.
+        popItem(pop, "Delete this playlist", (b) => {
+            if (deleteArmed !== cur.id) {
+                deleteArmed = cur.id;
+                b.firstChild.textContent = "Tap again to delete \"" + cur.name + "\"";
+                b.classList.add("is-armed");
                 return;
             }
-            deleteArmed = null;
-            btn.textContent = "Delete";
-            btn.classList.remove("is-choice");
-            if (playing.plId === pl.id) { KN.player.stop(); playing = { plId: null, songId: null }; showEmpty("", ""); }
-            KN.playlist.remove(pl);
-            toast("Deleted \"" + pl.name + "\".");
+            closePop();
+            deletePlaylist(cur);
+        }, { danger: true });
+    }
+    function togglePop(kind) {
+        if (popKind === kind) return closePop();
+        closePop();
+        popKind = kind;
+        const pop = $("kn-pop");
+        pop.textContent = "";
+        if (kind === "picker") openPicker(pop); else openMore(pop);
+        pop.hidden = false;
+        $(kind === "picker" ? "kn-tab-list" : "kn-pl-more").setAttribute("aria-expanded", "true");
+        const first = pop.querySelector(".kn-pop-item");
+        if (first) first.focus();
+    }
+    /* The Playlist tab: the first tap opens the tab, a tap while it is open chooses another playlist. */
+    function onPlaylistTab() {
+        if (isTabbed() && !document.body.classList.contains("kn-tab-list")) { closePop(); showPanelTab("list", true); return; }
+        togglePop("picker");
+    }
+
+    function wirePlaylists() {
+        $("kn-pl-more").addEventListener("click", () => togglePop("more"));
+        $("kn-yt-open").addEventListener("click", () => openYtLoader());
+        document.addEventListener("pointerdown", (e) => { if (popKind && !$("kn-tabs-wrap").contains(e.target)) closePop(); });
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape" || !popKind) return;
+            const k = popKind;
+            closePop();
+            $(k === "picker" ? "kn-tab-list" : "kn-pl-more").focus();
         });
 
         // YouTube playlist source
@@ -392,6 +452,8 @@
             $("kn-ytpl-load").disabled = true;
             try {
                 const pl = await KN.playlist.loadYouTube(listId, existing);
+                ytLoaderOpen = false;
+                renderAll();
                 showPanelTab("list", false);
                 msg(ytMsg, "Loaded " + pl.songs.length + " songs. " + ytDefault);
             } catch (e) {
@@ -424,8 +486,7 @@
     function addIds(ids, where) {
         const pl = where || KN.playlist.localTarget();
         const res = KN.playlist.addSongs(pl, ids);
-        if (S.source !== "local" || KN.playlist.current() !== pl) {
-            S.source = "local";
+        if (KN.playlist.current() !== pl) {
             S.currentPlaylistId = pl.id;
             save();
             renderAll();
@@ -557,8 +618,9 @@
         clipOfferId = id;
         $("kn-clip-text").textContent = "Add the song you copied?";
         $("kn-clip").hidden = false;
-        if (S.source !== "local") setSource("local");
-        showPanelTab("add", false); // on a phone, so the offer can be seen
+        const open = KN.playlist.current();
+        if (open && open.source !== "local") { S.currentPlaylistId = KN.playlist.localTarget().id; save(); renderAll(); }
+        showPanelTab("add", false); // so the offer can be seen
         const info = await KN.sources.lookup(id);
         if (clipOfferId === id && info.title) $("kn-clip-text").textContent = "Add \"" + info.title + "\"?";
     }
@@ -754,8 +816,6 @@
         $("kn-import-choice").hidden = true;
         KN.playlist.init(state, onStateChange);
         if (!KN.playlist.find(playing.plId)) playing = { plId: null, songId: null };
-        const cur = KN.playlist.current();
-        if (cur) S.source = cur.source;
         save();
         renderAll();
         msg($("kn-import-msg"), text);
@@ -1131,8 +1191,7 @@
             const res = addIds(incoming.ids);
             toast(describeAdd(res) || "That song is already in the list.");
         } else if (incoming.playlistId) {
-            setSource("youtube");
-            $("kn-ytpl-link").value = "https://www.youtube.com/playlist?list=" + incoming.playlistId;
+            openYtLoader("https://www.youtube.com/playlist?list=" + incoming.playlistId);
             toast("That's a playlist. Press Load to open it.");
         } else if (incoming.shared) {
             toast("No YouTube video link in what was shared.");

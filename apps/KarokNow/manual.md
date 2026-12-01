@@ -33,7 +33,7 @@ That's all you need. Everything below is extra.
 - **Copied links:** in Settings, switch on **Offer to add copied links**. When you come back to KarokNow after copying a YouTube link, it asks whether to add the song. (Works in Chrome and Edge on the github.io link.)
 - **Bookmark button:** in Settings, drag **+ KarokNow** to your bookmarks bar. On any YouTube video page, click the bookmark and the song is added.
 - **Android Share menu:** install KarokNow (see [Install it as an app](#install-it-as-an-app)). Then in the YouTube app, tap **Share** on a video and choose **KarokNow**.
-- **A whole YouTube playlist:** switch to the **YouTube playlist** tab, paste the playlist's link and press **Load**. To reorder or remove songs, press **Copy into a local playlist**.
+- **A whole YouTube playlist:** press **Load a whole YouTube playlist…** under the add box, paste the playlist's link and press **Load**. To reorder or remove songs, press **Copy into a local playlist**.
 - **Search inside KarokNow:** see [Search inside KarokNow](#search-inside-karoknow).
 
 ## Playing
@@ -41,10 +41,10 @@ That's all you need. Everything below is extra.
 - **Click a song** to play it now. The song playing is outlined in orange.
 - **Buttons:** previous, play/pause, next, start the song again, shuffle, and repeat (off, all, this song).
 - **Move a song:** drag the ⋮⋮ handle. **Remove a song:** press ✕.
-- **Several playlists:** use **New**, **Rename** and **Delete** next to the playlist name, for example "Party" and "Malay hits".
+- **Several playlists:** press the **Playlist** tab (the one with the playlist name and ▾) to pick a playlist or make a **New playlist…**. The **⋯** button next to it has **Rename…** and **Delete this playlist** (press twice to confirm), for example "Party" and "Malay hits".
 - **Songs marked ⚠** can't be played inside other websites (the uploader doesn't allow it) or were removed. KarokNow skips them by itself.
 - **Resize the two sides:** drag the line between the video and the list. Double-click it to go back to normal.
-- **Add songs and Playlist as two tabs:** on every screen, **Add songs** and **Playlist** are two tabs under the playlist picker (the Playlist tab shows how many songs there are). The tab you choose is remembered; it opens on Add songs while the playlist is empty. If you'd rather have the add box above the list, choose **Together** in **Settings → Add songs and playlist**. On a phone or a very narrow window it's always two tabs.
+- **Add songs and Playlist as two tabs:** on every screen, **Add songs** and **Playlist** are the two tabs above the songs (the Playlist tab shows the playlist name and how many songs there are; press it again to switch playlist). The tab you choose is remembered; it opens on Add songs while the playlist is empty. If you'd rather have the add box above the list, choose **Together**: the **Add songs** tab goes away and only the playlist picker row stays above in **Settings → Add songs and playlist**. On a phone or a very narrow window it's always two tabs.
 - **Make buttons and text bigger or smaller:** press the **gear** at the bottom left and move **Interface size** (75% to 175%). The video isn't affected. It's remembered in that browser; singers' phones have their own gear on the guest page.
 
 ## Two screens: the playlist in its own window

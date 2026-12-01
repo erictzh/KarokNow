@@ -552,9 +552,8 @@ body.kn-popped .kn-controls { padding-left: calc(52px / var(--zn-ui-zoom, 1)); }
 
 /* ---- Add songs | Playlist as two tabs: on narrow screens, and on touch screens of any size (the layout
    setting: Automatic / Always tabs / Always side by side). body.kn-tabs-on is set by app.js. ---- */
-.kn-tabs { display: none; }
-body.kn-stacked .kn-tabs,
-body.kn-tabs-on .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--ui-border); }
+.kn-tabs-wrap { position: relative; flex: 0 0 auto; }
+.kn-tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--ui-border); }
 .kn-tab {
     flex: 1 1 0;
     min-height: 44px;
@@ -576,11 +575,79 @@ body.kn-tabs-on .kn-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px sol
 /* Playlist tab: only the songs. Add songs tab: only the add box. */
 body.kn-stacked.kn-tab-list #kn-add-local,
 body.kn-stacked.kn-tab-list #kn-add-youtube,
+body.kn-stacked.kn-tab-list #kn-yt-open,
 body.kn-tabs-on.kn-tab-list #kn-add-local,
-body.kn-tabs-on.kn-tab-list #kn-add-youtube { display: none; }
+body.kn-tabs-on.kn-tab-list #kn-add-youtube,
+body.kn-tabs-on.kn-tab-list #kn-yt-open { display: none; }
 body.kn-stacked.kn-tab-add .kn-list-head,
 body.kn-stacked.kn-tab-add #kn-songs,
 body.kn-tabs-on.kn-tab-add .kn-list-head,
 body.kn-tabs-on.kn-tab-add #kn-songs { display: none; }
 body.kn-stacked #kn-add-local > .kn-card-title,
 body.kn-tabs-on #kn-add-local > .kn-card-title { display: none; }
+
+/* ---- The one row above the songs: Add songs | Playlist: name v count | ... ---- */
+#kn-tab-add { flex: 0 0 auto; padding: 0 18px; }
+.kn-tab-picker { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 0 8px; }
+.kn-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-caret { flex: 0 0 auto; font-size: 11px; opacity: 0.7; }
+.kn-tab-picker .kn-count { flex: 0 0 auto; }
+.kn-more {
+    flex: 0 0 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    color: var(--ui-fg-muted);
+    font-size: 22px;
+    line-height: 1;
+}
+.kn-more:hover, .kn-more[aria-expanded="true"] { background: transparent; color: var(--ui-fg); }
+/* Together layout: no tabs, so the row is just the picker and the ... button */
+body:not(.kn-stacked):not(.kn-tabs-on) #kn-tab-add { display: none; }
+body:not(.kn-stacked):not(.kn-tabs-on) .kn-tab-picker,
+body:not(.kn-stacked):not(.kn-tabs-on) .kn-tab-picker[aria-selected="true"] { justify-content: flex-start; padding-left: 4px; border-bottom-color: transparent; }
+body:not(.kn-stacked):not(.kn-tabs-on) .kn-tab-prefix { display: none; }
+.kn-yt-open { align-self: flex-start; padding: 2px 0; font-size: 12px; }
+
+/* The pop-up under the row (the picker, and the ... menu) */
+.kn-pop {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: #201918;
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    padding: 6px;
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+}
+.kn-pop[hidden] { display: none; }
+.kn-pop-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ui-fg-muted); padding: 8px 10px 4px; }
+.kn-pop-line { height: 1px; background: var(--ui-border); margin: 6px 0; }
+.kn-pop-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 10px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ui-fg);
+    font-size: 14px;
+}
+.kn-pop-item:hover, .kn-pop-item:focus-visible { background: #2d2422; }
+.kn-pop-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-pop-note { flex: 0 0 auto; color: var(--ui-fg-muted); font-size: 12px; }
+.kn-pop-item.is-current .kn-pop-label::before { content: "\2713  "; color: var(--ui-accent); }
+.kn-pop-item.is-danger { color: #e8826f; }
+.kn-pop-item.is-armed { background: #4a211b; color: #fff; }
