@@ -52,6 +52,7 @@
             channel: typeof s.channel === "string" ? s.channel : "",
             status: ["ok", "unknown", "unplayable"].includes(s.status) ? s.status : "unknown",
             ...(typeof s.by === "string" && s.by.trim() ? { by: s.by.trim().slice(0, 30) } : {}),
+            ...(typeof s.ownerPid === "string" && s.ownerPid ? { ownerPid: s.ownerPid.slice(0, 20) } : {}),
             ...(lyrics ? { lyrics } : {}),
         };
     }

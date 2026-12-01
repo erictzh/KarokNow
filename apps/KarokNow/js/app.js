@@ -1010,7 +1010,7 @@
         const upcoming = lined.concat(pl.songs.slice(i + 1).filter((x) => x.status !== "unplayable" && lined.indexOf(x) < 0));
         const n = upNext && KN.playlist.byId(KN.playlist.find(upNext.plId), upNext.id);
         return {
-            now: now ? { id: now.id, title: now.title || "", channel: now.channel || "", by: now.by || "" } : null,
+            now: now ? { id: now.id, title: now.title || "", channel: now.channel || "", by: now.by || "", ownerPid: now.ownerPid || "" } : null,
             playing: st === KN.player.STATE.PLAYING || st === KN.player.STATE.BUFFERING,
             upNextSoon: n ? KN.playlist.songLabel(n) : null,
             idle: $("kn-empty").hidden ? null : $("kn-empty").querySelector(".kn-overlay-big").textContent,
@@ -1094,21 +1094,39 @@
         if (r.action === "add") {
             const pl = roomList();
             if (pl.songs.some((x) => x.id === r.id)) return KN.room.reply(r.guest, "That song is already in the list.", false);
-            KN.playlist.addSongs(pl, [r.id], { [r.id]: { title: r.title, channel: r.channel, by: r.name } });
+            KN.playlist.addSongs(pl, [r.id], { [r.id]: { title: r.title, channel: r.channel, by: r.name, ownerPid: r.pid } });
             const now = playingSong();
             const from = now && playingList() === pl ? pl.songs.indexOf(now) + 1 : 0;
             const ahead = pl.songs.slice(from, -1).filter((x) => x.status !== "unplayable").length;
             const name = r.title ? "\"" + r.title + "\"" : "your song";
-            KN.room.reply(r.guest, "Added " + name + ". " + (ahead === 0 ? "It's next!" : ahead === 1 ? "1 song before it." : ahead + " songs before it."));
+            KN.room.reply(r.guest, "Added " + name + ". " + (ahead === 0 ? "It's next!" : ahead === 1 ? "1 song before it." : ahead + " songs before it."), true, { added: true });
             toast(who + " added " + (r.title ? "\"" + r.title + "\"" : "a song") + ".");
             return;
         }
+        // Who may do what (the helper has already checked; an old helper doesn't say, so the "everyone" switch decides).
+        const known = r.admin !== undefined;
+        const mayAdmin = known ? !!r.admin : !!S.roomGuestControls;
+        const mayControl = known ? !!(r.admin || r.owner) : !!S.roomGuestControls;
+        const deny = (t) => KN.room.reply(r.guest, t, false);
+        if (["savelyrics", "play", "playnext", "remove"].includes(r.action) && !mayAdmin) return deny("Only the host or an admin can do that.");
+        if (["toggle", "next", "prev", "restart"].includes(r.action) && !mayControl) return deny("You can use these buttons while one of your own songs is playing.");
         if (r.action === "savelyrics") {
             const s = saveShownLyrics();
             if (s) toast(who + " saved the words with \"" + KN.playlist.songLabel(s) + "\".");
             return KN.room.reply(r.guest, s ? "Saved the words with \"" + KN.playlist.songLabel(s) + "\". They will come up by themselves next time." : "Nothing to save right now. Start the song first.", !!s);
         }
-        if (!S.roomGuestControls) return KN.room.reply(r.guest, "Only the host can pause or skip songs.", false);
+        if (r.action === "play" || r.action === "playnext" || r.action === "remove") {
+            const lpl = playingList() || roomList();
+            const song = lpl && KN.playlist.byId(lpl, r.id);
+            if (!song) return deny("That song isn't in the list any more.");
+            if (r.action === "play") { playSong(lpl.id, song.id); toast(who + " started \"" + KN.playlist.songLabel(song) + "\"."); return KN.room.reply(r.guest, "Playing it now."); }
+            if (r.action === "playnext") { queueNext(lpl.id, song.id); return KN.room.reply(r.guest, "It plays next."); }
+            if (song.id === playing.songId) return deny("That song is playing now. Skip it instead.");
+            KN.playlist.removeSong(lpl, song.id);
+            nextQueue = nextQueue.filter((q) => q.id !== song.id);
+            toast(who + " removed \"" + KN.playlist.songLabel(song) + "\".");
+            return KN.room.reply(r.guest, "Removed it from the list.");
+        }
         if (r.action === "toggle") { togglePlay(); KN.room.reply(r.guest, "Done."); }
         else if (r.action === "next") { nextPressed(); KN.room.reply(r.guest, "Skipped to the next song."); toast(who + " skipped to the next song."); }
         else if (r.action === "prev") { goPrev(); KN.room.reply(r.guest, "Went back."); }
@@ -1135,6 +1153,8 @@
         else if (!st.connected) msg(el, "Connecting to the helper…");
         else msg(el, "The room is open. Code " + S.roomCode + ". " + (st.guests ? st.guests + " joined: " + st.names.join(", ") + "." : "Nobody has joined yet.") + (st.screens ? " " + st.screens + (st.screens === 1 ? " extra screen." : " extra screens.") : ""));
 
+        renderPeople(st);
+
         // On the video screen between songs: how to join.
         const join = $("kn-empty-join");
         const url = st.connected ? KN.room.joinUrl(S.roomAddress) : "";
@@ -1147,6 +1167,50 @@
             join.hidden = true;
         }
         if (!$("kn-join").hidden) renderJoinDialog();
+    }
+
+    /* Who is in the room: name, device, when they joined, songs added; a switch to make them an admin, and Remove. */
+    function renderPeople(st) {
+        const box = $("kn-room-people");
+        if (!box) return;
+        const people = st.connected ? (st.people || []) : [];
+        const sig = JSON.stringify(people);
+        if (box.dataset.sig === sig) return;
+        box.dataset.sig = sig;
+        box.textContent = "";
+        for (const p of people) {
+            const row = document.createElement("div");
+            row.className = "kn-person" + (p.online ? "" : " is-offline");
+            const dot = document.createElement("span");
+            dot.className = "kn-person-dot";
+            dot.title = p.online ? "Connected" : "Not connected right now";
+            const text = document.createElement("div");
+            text.className = "kn-person-text";
+            const name = document.createElement("div");
+            name.className = "kn-person-name";
+            name.textContent = p.name;
+            const sub = document.createElement("div");
+            sub.className = "kn-person-sub";
+            const joined = new Date(p.joinedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            sub.textContent = [p.device || "Phone", "joined " + joined, p.added + (p.added === 1 ? " song added" : " songs added")].join(" · ");
+            text.append(name, sub);
+            const admin = document.createElement("label");
+            admin.className = "kn-person-admin";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = p.role === "admin";
+            cb.setAttribute("aria-label", "Admin: " + p.name);
+            cb.addEventListener("change", () => KN.room.setRole(p.pid, cb.checked ? "admin" : "user"));
+            admin.append(cb, document.createTextNode("Admin"));
+            const x = document.createElement("button");
+            x.type = "button";
+            x.className = "kn-person-x";
+            x.textContent = "Remove";
+            x.title = "Remove from the room (they can't come back until you make a new code)";
+            x.addEventListener("click", () => { if (confirm("Remove " + p.name + " from the room? They can't come back until you make a new code.")) KN.room.kick(p.pid); });
+            row.append(dot, text, admin, x);
+            box.appendChild(row);
+        }
     }
 
     function renderJoinDialog() {

@@ -34,12 +34,44 @@
         }
     })();
 
+    // The phone's own token (kept in this browser): it keeps its role (admin or not) when the page is reloaded or reopened.
+    const dev = (() => {
+        try {
+            let d = localStorage.getItem(KEY + ":dev");
+            if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(KEY + ":dev", d); }
+            return d;
+        } catch (e) { return me.id; }
+    })();
+    /* A plain description of this device for the host's list ("iPhone", "Samsung phone"...). */
+    function deviceLabel() {
+        const ua = navigator.userAgent || "";
+        if (/iPad/.test(ua)) return "iPad";
+        if (/iPhone/.test(ua)) return "iPhone";
+        if (/Android/.test(ua)) return /SM-|Samsung/i.test(ua) ? "Samsung phone" : /Pixel/.test(ua) ? "Pixel phone" : /Mobile/.test(ua) ? "Android phone" : "Android tablet";
+        if (/Windows/.test(ua)) return "Windows PC";
+        if (/Macintosh/.test(ua)) return "Mac";
+        if (/CrOS/.test(ua)) return "Chromebook";
+        return "Phone";
+    }
+
     let es = null;
     let room = null;          // last state from the host
+    let people = [];          // who is in the room (admins only get this)
+    let openQueueId = null;   // an admin tapped this song in the queue
     let searchReadyAt = 0;
     let searchTimer = null;
     let screenMode = new URLSearchParams(location.search).get("screen") === "1"; // an extra screen showing the video
 
+    let toastTimer = 0;
+    function flash(text, warn) {
+        const el = $("g-toast");
+        if (!el) return;
+        el.textContent = text;
+        el.classList.toggle("is-warn", !!warn);
+        el.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+    }
     function msg(el, text, kind) {
         el.textContent = text || "";
         el.classList.toggle("is-warn", kind === "warn");
@@ -82,8 +114,9 @@
         document.body.classList.add("g-in-room");
         banner("Connecting…");
         es = new EventSource("/room/events?role=guest&code=" + encodeURIComponent(me.code) + "&guest=" + encodeURIComponent(me.id)
-            + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : ""));
-        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); if (screenMode) renderScreen(); });
+            + "&name=" + encodeURIComponent(screenMode ? "" : me.name || "") + (screenMode ? "&screen=1" : "&dev=" + encodeURIComponent(dev) + "&device=" + encodeURIComponent(deviceLabel())));
+        es.addEventListener("state", (e) => { room = JSON.parse(e.data); render(); renderRole(); if (screenMode) renderScreen(); });
+        es.addEventListener("people", (e) => { people = JSON.parse(e.data).people || []; renderPeople(); });
         es.addEventListener("sync", (e) => onSync(JSON.parse(e.data)));
         es.addEventListener("lyrics", (e) => onLyrics(JSON.parse(e.data)));
         lyPhone.clear(); lyTv.clear(); lyTvHidden = false; lyEditing = false;
@@ -94,6 +127,7 @@
             const d = JSON.parse(e.data);
             msg($("g-msg"), d.text, d.ok ? "ok" : "warn");
             if (!$("g-pane-lyrics").hidden) msg($("g-ly-msg"), d.text, d.ok ? "ok" : "warn"); // answers to what was pressed on the Lyrics tab
+            if ($("g-pane-add").hidden) flash(d.text, !d.ok); // the Add tab shows it in its own place
         });
         es.addEventListener("denied", (e) => {
             const d = JSON.parse(e.data);
@@ -109,6 +143,55 @@
         $("g-banner").hidden = !text;
     }
 
+    /* ---- What this phone may do ---- */
+    const you = () => (room && room.you) || null;
+    const isAdmin = () => !!(you() && you().admin);                       // admin powers (a real admin, or "everyone is an admin")
+    const isRealAdmin = () => !!(you() && you().role === "admin");         // may also make others admin
+    const canControl = () => (you() ? !!(you().admin || you().owner) : !!(room && room.guestControls));
+    const canLyrics = () => (you() ? !!(you().admin || you().owner) : true);
+
+    function renderRole() {
+        $("g-admin-tag").hidden = !isRealAdmin();
+        $("g-tab-people").hidden = !isRealAdmin();
+        $("g-tab-add").textContent = isRealAdmin() ? "Add" : "Add a song"; // keeps four tabs on one line
+        if (!isRealAdmin() && !$("g-pane-people").hidden) showTab("add");
+        renderLyrics();
+        renderPeople();
+    }
+
+    /* The People tab (real admins): make others admin or a normal guest. */
+    function renderPeople() {
+        const ul = $("g-people");
+        if (!ul) return;
+        ul.textContent = "";
+        const myPid = you() && you().pid;
+        for (const p of people) {
+            const li = document.createElement("li");
+            if (!p.online) li.classList.add("is-offline");
+            const dot = document.createElement("span");
+            dot.className = "g-person-dot";
+            const name = document.createElement("span");
+            name.className = "g-person-name";
+            name.textContent = p.name + (p.pid === myPid ? " (you)" : "");
+            li.append(dot, name);
+            if (p.role === "admin") { const r = document.createElement("span"); r.className = "g-person-role"; r.textContent = "Admin"; li.appendChild(r); }
+            if (p.pid !== myPid) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = p.role === "admin" ? "Remove admin" : "Make admin";
+                btn.addEventListener("click", async () => {
+                    btn.disabled = true;
+                    try {
+                        const r = await fetch("/room/role", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: me.code, guest: me.id, pid: p.pid, role: p.role === "admin" ? "user" : "admin" }) });
+                        if (!r.ok) { const d = await r.json().catch(() => ({})); flash(d.error || "That didn't work.", true); }
+                    } catch (e) { msg($("g-msg"), "Couldn't reach the room.", "warn"); }
+                });
+                li.appendChild(btn);
+            }
+            ul.appendChild(li);
+        }
+    }
+
     /* ---- Showing the room ---- */
     function render() {
         if (!room) return;
@@ -119,7 +202,7 @@
         $("g-now-by").textContent = now && now.by ? "Sung by " + now.by : "";
         $("g-now-thumb").hidden = !now;
         if (now) $("g-now-thumb").src = KN.sources.thumbUrl(now.id);
-        $("g-controls").hidden = !room.guestControls;
+        $("g-controls").hidden = !canControl();
         $("g-toggle").innerHTML = room.playing ? ICON.pause : ICON.play;
         $("g-toggle").title = room.playing ? "Pause" : "Play";
         $("g-prev").innerHTML = ICON.prev;
@@ -156,6 +239,22 @@
             b.textContent = s.by || "";
             t.append(a, b);
             li.append(n, img, t);
+            if (isAdmin()) {
+                li.classList.add("is-actionable");
+                li.addEventListener("click", (e) => { if (e.target.closest(".g-q-actions")) return; openQueueId = openQueueId === s.id ? null : s.id; render(); });
+                if (openQueueId === s.id) {
+                    const bar = document.createElement("div");
+                    bar.className = "g-q-actions";
+                    [["Play now", "play"], ["Play next", "playnext"], ["Remove", "remove"]].forEach((x) => {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.textContent = x[0];
+                        btn.addEventListener("click", async () => { if (await request({ action: x[1], id: s.id })) openQueueId = null; });
+                        bar.appendChild(btn);
+                    });
+                    li.appendChild(bar);
+                }
+            }
             list.appendChild(li);
         });
         const total = q.length + (room.queueMore || 0);
@@ -181,6 +280,7 @@
             const d = await r.json().catch(() => ({}));
             msg($("g-msg"), d.error || "That didn't work. Try again.", "warn");
             if (!$("g-pane-lyrics").hidden) msg($("g-ly-msg"), d.error || "That didn't work. Try again.", "warn");
+            if ($("g-pane-add").hidden) flash(d.error || "That didn't work. Try again.", true);
         } catch (e) {
             msg($("g-msg"), "Couldn't reach the room. Are you still on the same Wi-Fi?", "warn");
         }
@@ -605,8 +705,11 @@
 
     function renderLyrics() {
         const has = lyPhone.hasText();
-        $("g-ly-edit").hidden = has && !lyEditing;
-        $("g-ly-live").hidden = !has || lyEditing;
+        const can = canLyrics();
+        $("g-pane-lyrics").classList.toggle("is-readonly", !can);
+        $("g-ly-locked").hidden = can;
+        $("g-ly-edit").hidden = !can || (has && !lyEditing);
+        $("g-ly-live").hidden = !has || (can && lyEditing);
         $("g-ly-cancel").hidden = !(has && lyEditing);
         $("g-ly-dot").hidden = !has;
         $("g-ly-auto").textContent = lyPhone.auto() ? "Pause scrolling" : "Start scrolling";
@@ -667,7 +770,7 @@
 
     /* ---- Tabs: Add a song | Queue | Lyrics ---- */
     function showTab(name) {
-        ["add", "queue", "lyrics"].forEach((n) => {
+        ["add", "queue", "lyrics", "people"].forEach((n) => {
             $("g-pane-" + n).hidden = n !== name;
             $("g-tab-" + n).setAttribute("aria-selected", String(n === name));
         });
@@ -677,6 +780,7 @@
     $("g-tab-add").addEventListener("click", () => showTab("add"));
     $("g-tab-queue").addEventListener("click", () => showTab("queue"));
     $("g-tab-lyrics").addEventListener("click", () => showTab("lyrics"));
+    $("g-tab-people").addEventListener("click", () => showTab("people"));
     try { const t = sessionStorage.getItem(KEY + ":tab"); if (t === "queue" || t === "lyrics") showTab(t); } catch (e) { /* default tab */ }
 
     /* ---- Start ---- */

@@ -228,7 +228,7 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
 1. Start the helper.
 2. On the screen that plays the songs, open **Settings** and switch on **Open a room**. A 4-digit room code appears.
 3. Between songs, the screen shows a QR code and the code. Press **Room** at the top to show them big at any time.
-4. Optional: switch on **Let guests also pause and skip songs** so phones can work as remotes. The phone then shows the same buttons as the tablet: previous, play / pause, next and start again.
+4. Optional: make people **admins** (see "Roles" below), or switch on **Make everyone an admin** so every phone can work as a remote.
 5. **Make a new code** sends everyone out, for example when the party's over.
 
 ### Join as a singer (on your phone)
@@ -254,6 +254,25 @@ One screen plays with sound and runs the room (the **main screen**). Any other d
 **Sound from the extra screen only (for example the car's speakers):** press **Start with sound** on the extra screen, and press **Sound: on** at the bottom of the main screen so it reads **Sound: off**. The main screen then plays silently and the extra screen has the sound. The main screen remembers this. Press it again to hear the main screen. Singers' phones never play sound.
 
 Good to know: screens stay within about a quarter to half a second of each other, and each screen plays its own YouTube video, so ads can appear at different times; the extra screen catches up after an ad. If you make a new room code, the extra screen link changes too.
+
+### Roles: users and admins
+
+Everyone who joins is a **user**. You (the main screen) decide who is an **admin**.
+
+| | User | Admin |
+|---|---|---|
+| Search and add songs | yes | yes |
+| Player buttons (previous, play / pause, next, start again) | only while one of **their own songs** is playing | any time |
+| Show words and scroll them on the screens | only while one of their own songs is playing | any time |
+| Play any song from the queue now, play it next, remove it | no | yes |
+| Save words to the playing song | no | yes |
+| Make other people admins | no | yes |
+
+- **Make someone an admin:** in **Settings → Room for guests** the list shows everyone who joined, with their name, device, when they joined and how many songs they added. Tick **Admin** next to a name. **Remove** sends someone away, and they can't come back until you press **Make a new code**.
+- An admin phone shows an **Admin** tag and a **People** tab, where they can make others admins too. A phone keeps its role when the page is reloaded or reopened, until the code changes or the helper is restarted.
+- **Make everyone an admin** is one switch for a relaxed party: every phone gets the admin powers, except making other people admins.
+- Two people with the same name get "(2)" after the second name, so you can tell them apart. A song counts as someone's own by who added it (or by the name on it).
+- Tap a song in the **Queue** tab on an admin phone to get **Play now**, **Play next** and **Remove**.
 
 ### Words for songs that have no lyrics on screen
 

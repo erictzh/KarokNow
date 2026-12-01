@@ -11,7 +11,7 @@
     let handlers = {};
     let lastState = null;
     let pubTimer = null;
-    const status = { open: false, connected: false, guests: 0, names: [], screens: 0, error: "", wifi: [] };
+    const status = { open: false, connected: false, guests: 0, names: [], people: [], screens: 0, error: "", wifi: [] };
     let lastSync = null;
 
     function base() { return KN.search.helperAddress(settings); }
@@ -76,6 +76,7 @@
             status.guests = d.count;
             status.names = d.names || [];
             status.screens = d.screens || 0;
+            status.people = d.people || [];
             changed();
         });
         es.addEventListener("screenpos", (e) => { if (KN.room.onScreenPos) KN.room.onScreenPos(JSON.parse(e.data)); });
@@ -127,7 +128,10 @@
         pubTimer = setTimeout(() => send("/room/state", { state: lastState }), 250);
     }
 
-    function reply(guest, text, ok) { send("/room/reply", { guest, text, ok: ok !== false }); }
+    function reply(guest, text, ok, extra) { send("/room/reply", { guest, text, ok: ok !== false, ...(extra || {}) }); }
+    /* Roles (the helper keeps them): make someone an admin or a user again, or remove them from the room. */
+    function setRole(pid, role) { return send("/room/role", { pid, role }); }
+    function kick(pid) { return send("/room/kick", { pid }); }
 
     /* Where the main screen is in the song, for extra screens: { id, t (seconds), playing }.
        Sent straight away (no waiting), since timing matters. */
@@ -167,5 +171,5 @@
     /* The main screen's own words (saved with a song) and its scrolling: goes to the helper, which tells every screen and phone. */
     function lyrics(action, body) { return send("/room/lyrics", { action, ...(body || {}) }); }
 
-    KN.room = { start, stop, publish, reply, sync, lyrics, joinUrl, qrUrl, qrSvg, status, loadWifi };
+    KN.room = { start, stop, publish, reply, setRole, kick, sync, lyrics, joinUrl, qrUrl, qrSvg, status, loadWifi };
 })();

@@ -31,6 +31,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         lyricsRev: 0,      // counts every new set of words, so a move is only applied to the words it belongs to
         lastLyricsMsg: new Map(),
         lastRequest: new Map(),
+        people: new Map(), // device token -> { dev, pid, name, device, role ("user" | "admin"), joinedAt, leftAt, added }
+        blocked: new Set(),// device tokens the host removed
     };
 
     const all = () => [room.host, ...[...room.guests.values()].map((g) => g.res)].filter(Boolean);
@@ -50,17 +52,54 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         res.end();
     }
 
+    /* ---- People and roles ----
+       Each phone has a device token (kept on the phone) so its role survives reloads and tabs. Roles:
+         user  - searches and adds songs; may use the player buttons and show words only while one of their own songs plays
+         admin - everything, can also play any song, and can make others admin
+       The host (the main screen) is always above admin. "Everyone is an admin" (published by the host as guestControls)
+       gives every phone the admin powers except making others admin. */
+    const newPid = () => "p" + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 4);
+    const personOf = (g) => (g && g.dev ? room.people.get(g.dev) : null);
+    function uniqueName(name, dev) {
+        const base = name || "Guest";
+        let n = base, k = 2;
+        const taken = (x) => [...room.people.values()].some((p) => p.dev !== dev && p.name.toLowerCase() === x.toLowerCase());
+        while (taken(n)) n = base + " (" + k++ + ")";
+        return n;
+    }
+    const isRealAdmin = (g) => { const p = personOf(g); return !!p && p.role === "admin"; };
+    const isAdmin = (g) => isRealAdmin(g) || !!(room.state && room.state.guestControls);
+    function isOwner(g) {
+        const p = personOf(g), now_ = room.state && room.state.now;
+        if (!p || !now_) return false;
+        return (!!now_.ownerPid && now_.ownerPid === p.pid) || (!!now_.by && String(now_.by).toLowerCase() === p.name.toLowerCase());
+    }
+    const online = (dev) => [...room.guests.values()].some((g) => g.dev === dev && !g.screen);
+    function peopleList() {
+        return [...room.people.values()].sort((a, b) => a.joinedAt - b.joinedAt)
+            .map((p) => ({ pid: p.pid, name: p.name, device: p.device, role: p.role, online: online(p.dev), joinedAt: p.joinedAt, added: p.added }));
+    }
+    function youFor(g) {
+        const p = personOf(g);
+        if (!p) return null;
+        return { pid: p.pid, name: p.name, role: p.role, admin: isAdmin(g), owner: isOwner(g) };
+    }
+
     function guestState() {
         return { ...(room.state || {}), hostOnline: !!room.host, code: room.code };
     }
     function tellGuests() {
         const st = guestState();
-        for (const g of room.guests.values()) push(g.res, "state", st);
+        for (const g of room.guests.values()) push(g.res, "state", { ...st, you: youFor(g) });
     }
     function tellHostGuests() {
         const all = [...room.guests.values()];
         const singers = all.filter((g) => !g.screen);
-        push(room.host, "guests", { count: singers.length, names: singers.map((g) => g.name).filter(Boolean), screens: all.length - singers.length });
+        const people = peopleList();
+        push(room.host, "guests", { count: singers.length, names: singers.map((g) => g.name).filter(Boolean), screens: all.length - singers.length, people });
+        // Admins see who is in the room (without the details the host sees) so they can make others admin.
+        const lite = people.map((p) => ({ pid: p.pid, name: p.name, role: p.role, online: p.online }));
+        for (const g of room.guests.values()) if (isRealAdmin(g)) push(g.res, "people", { people: lite });
     }
     /* Extra screens get the main screen's position; "age" says how old it is (ms). */
     function syncFor() {
@@ -143,6 +182,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 if (room.code !== code) { // a new code: guests of the old one are sent away
                     for (const g of room.guests.values()) { push(g.res, "denied", { error: "The room code changed. Ask for the new one." }); g.res.end(); }
                     room.guests.clear();
+                    room.people.clear();
+                    room.blocked.clear();
                     room.state = null;
                     room.lyrics = null;
                     room.lyricsRev++;
@@ -166,17 +207,33 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             if (!room.code || code !== room.code) { deny(res, "There's no room with that code. Check the code on the TV."); return true; }
             if (!id) { deny(res, "Something went wrong. Reload the page."); return true; }
             if (!room.guests.has(id) && room.guests.size >= limits.maxGuests) { deny(res, "The room is full."); return true; }
+            const dev = screen ? "" : (clean(q.get("dev"), 40) || id);
+            if (dev && room.blocked.has(dev)) { deny(res, "The host removed you from the room."); return true; }
             const old = room.guests.get(id);
             if (old) old.res.end();
             openStream(res);
-            room.guests.set(id, { res, name, screen });
-            push(res, "state", guestState());
+            let shownName = name;
+            if (dev) {
+                let rec = room.people.get(dev);
+                if (!rec) { rec = { dev, pid: newPid(), name: "", device: "", role: "user", joinedAt: now(), leftAt: 0, added: 0 }; room.people.set(dev, rec); }
+                rec.name = uniqueName(name, dev);
+                rec.device = clean(q.get("device"), 30);
+                rec.leftAt = 0;
+                shownName = rec.name;
+            }
+            room.guests.set(id, { res, name: shownName, screen, dev });
+            push(res, "state", { ...guestState(), you: youFor(room.guests.get(id)) });
             if (screen && syncFor()) push(res, "sync", syncFor());
             if (room.lyrics) push(res, "lyrics", lyricsEvent(true));
             tellHostGuests();
             req.on("close", () => {
                 const g = room.guests.get(id);
-                if (g && g.res === res) { room.guests.delete(id); tellHostGuests(); }
+                if (g && g.res === res) {
+                    room.guests.delete(id);
+                    const rec = g.dev && room.people.get(g.dev);
+                    if (rec && !online(g.dev)) rec.leftAt = now();
+                    tellHostGuests();
+                }
             });
             return true;
         }
@@ -217,6 +274,8 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             } else {
                 const g = room.guests.get(clean(body.guest, 40));
                 if (g) push(g.res, "reply", { text: clean(body.text, 200), ok: body.ok !== false });
+                const rec = personOf(g);
+                if (rec && body.added) { rec.added++; tellHostGuests(); } // a song this person added really went into the list
             }
             json(res, 200, { ok: true });
             return true;
@@ -228,6 +287,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             const g = room.guests.get(gid);
             const isHost = room.host && body.code === room.code && body.key === room.hostKey;
             if (!isHost && (!room.code || body.code !== room.code || !g || g.screen)) { json(res, 403, { error: "You're not in this room any more. Reload the page." }); return true; }
+            if (!isHost && !(isAdmin(g) || isOwner(g))) { json(res, 403, { error: "You can show words while one of your own songs is playing." }); return true; }
             const action = body.action;
             const who = isHost ? "host" : gid;
             const t = now();
@@ -262,6 +322,39 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             return true;
         }
 
+        // Make someone an admin (or a user again). The host may; so may an admin phone (but not the "everyone is an admin" switch).
+        if (p === "/room/role") {
+            const isHost = room.host && body.code === room.code && body.key === room.hostKey;
+            const me = room.guests.get(clean(body.guest, 40));
+            if (!isHost && (!room.code || body.code !== room.code || !me || !isRealAdmin(me))) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
+            const target = [...room.people.values()].find((x) => x.pid === clean(body.pid, 20));
+            if (!target) { json(res, 404, { error: "That person isn't in the room." }); return true; }
+            const role = body.role === "admin" ? "admin" : "user";
+            if (!isHost && personOf(me) === target && role === "user") { json(res, 400, { error: "You can't take away your own admin role." }); return true; }
+            if (target.role !== role) {
+                target.role = role;
+                for (const g of room.guests.values()) if (g.dev === target.dev) push(g.res, "reply", { text: role === "admin" ? "You're an admin now." : "You're not an admin any more.", ok: true });
+                tellGuests();
+                tellHostGuests();
+            }
+            json(res, 200, { ok: true });
+            return true;
+        }
+
+        // The host removes someone: they are sent away and can't come back until the code changes.
+        if (p === "/room/kick") {
+            if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }
+            const target = [...room.people.values()].find((x) => x.pid === clean(body.pid, 20));
+            if (!target) { json(res, 404, { error: "That person isn't in the room." }); return true; }
+            room.blocked.add(target.dev);
+            for (const [gid, g] of [...room.guests]) if (g.dev === target.dev) { push(g.res, "denied", { error: "The host removed you from the room." }); g.res.end(); room.guests.delete(gid); }
+            room.people.delete(target.dev);
+            tellGuests();
+            tellHostGuests();
+            json(res, 200, { ok: true });
+            return true;
+        }
+
         if (p === "/room/request") {
             const id = clean(body.guest, 40);
             if (!room.code || body.code !== room.code || !room.guests.has(id)) { json(res, 403, { error: "You're not in this room any more. Reload the page." }); return true; }
@@ -269,14 +362,20 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             const t = now();
             if (t - (room.lastRequest.get(id) || 0) < limits.guestRequestGapMs) { json(res, 429, { error: "Slow down a little and try again." }); return true; }
             const action = body.action;
-            if (!["add", "toggle", "next", "prev", "restart", "savelyrics"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
-            if (action === "add" && !ID_RE.test(String(body.id || ""))) { json(res, 400, { error: "That isn't a YouTube video." }); return true; }
+            if (!["add", "toggle", "next", "prev", "restart", "savelyrics", "play", "playnext", "remove"].includes(action)) { json(res, 400, { error: "Unknown request." }); return true; }
+            if (["add", "play", "playnext", "remove"].includes(action) && !ID_RE.test(String(body.id || ""))) { json(res, 400, { error: "That isn't a YouTube video." }); return true; }
+            const gst = room.guests.get(id);
+            const admin = isAdmin(gst), owner = isOwner(gst);
+            if (["toggle", "next", "prev", "restart"].includes(action) && !(admin || owner)) { json(res, 403, { error: "You can use these buttons while one of your own songs is playing." }); return true; }
+            if (["savelyrics", "play", "playnext", "remove"].includes(action) && !admin) { json(res, 403, { error: "Only the host or an admin can do that." }); return true; }
             room.lastRequest.set(id, t);
             push(room.host, "request", {
                 guest: id,
+                pid: (personOf(gst) || {}).pid || "",
+                admin, owner,
                 name: room.guests.get(id).name || clean(body.name, 30),
                 action,
-                id: action === "add" ? body.id : undefined,
+                id: ["add", "play", "playnext", "remove"].includes(action) ? body.id : undefined,
                 title: action === "add" ? clean(body.title, 200) : undefined,
                 channel: action === "add" ? clean(body.channel, 100) : undefined,
             });

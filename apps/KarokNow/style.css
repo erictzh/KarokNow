@@ -359,6 +359,17 @@ body.kn-resizing iframe { pointer-events: none; }
     font: inherit; font-size: 14px; line-height: 1.4;
     color: var(--ui-fg); background: var(--ui-bg-alt); border: 1px solid var(--ui-border); border-radius: 8px;
 }
+.kn-people { display: flex; flex-direction: column; gap: 6px; }
+.kn-people:empty { display: none; }
+.kn-person { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-bg-card); }
+.kn-person.is-offline { opacity: 0.6; }
+.kn-person-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #4cc26a; }
+.kn-person.is-offline .kn-person-dot { background: #6b6b73; }
+.kn-person-text { flex: 1 1 auto; min-width: 0; }
+.kn-person-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kn-person-sub { font-size: 11px; color: var(--ui-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kn-person-admin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-fg-muted); flex: 0 0 auto; }
+.kn-person-x { flex: 0 0 auto; min-height: 30px; padding: 2px 8px; font-size: 12px; }
 .kn-empty-list { color: var(--ui-fg-muted); font-size: 12px; padding: 8px 2px; }
 
 /* ---- Settings dialog ---- */

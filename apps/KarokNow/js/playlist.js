@@ -60,6 +60,7 @@
             const info = (known && known[id]) || {};
             const song = { id, title: info.title || "", channel: info.channel || "", status: info.title ? "ok" : "unknown" };
             if (info.by) song.by = info.by;
+            if (info.ownerPid) song.ownerPid = info.ownerPid;
             pl.songs.push(song);
             res.added.push(id);
         }

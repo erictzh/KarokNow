@@ -199,7 +199,28 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-tab[aria-selected="true"] .g-count { background: var(--ui-accent); color: #fff; }
 .g-count.is-bump { animation: g-bump 0.6s ease; }
 @keyframes g-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
-#g-pane-add[hidden], #g-pane-queue[hidden], #g-pane-lyrics[hidden] { display: none; }
+#g-pane-add[hidden], #g-pane-queue[hidden], #g-pane-lyrics[hidden], #g-pane-people[hidden] { display: none; }
+.g-brand { display: flex; align-items: center; gap: 10px; }
+.g-tag { padding: 2px 9px; border-radius: 999px; background: var(--ui-accent); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.g-tag[hidden], .g-tab[hidden] { display: none; }
+.g-people { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.g-people li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.g-people li.is-offline { opacity: 0.6; }
+.g-person-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #4cc26a; }
+.g-people li.is-offline .g-person-dot { background: #6b6b73; }
+.g-person-name { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-person-role { flex: 0 0 auto; font-size: 11px; color: var(--ui-accent-text); font-weight: 700; text-transform: uppercase; }
+.g-people button { flex: 0 0 auto; min-height: 36px; padding: 2px 10px; font-size: 12px; }
+.g-queue li { flex-wrap: wrap; }
+.g-queue li.is-actionable { cursor: pointer; }
+.g-q-actions { flex: 0 0 100%; display: flex; gap: 8px; padding-top: 8px; }
+.g-q-actions button { flex: 1 1 0; min-height: 38px; font-size: 13px; }
+.g-ly-locked { margin-bottom: 8px; }
+/* A short message at the bottom, so answers show whichever tab is open. */
+.g-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 40; padding: 10px 14px; border-radius: 10px; background: #2a211f; border: 1px solid var(--ui-border); font-size: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.g-toast[hidden] { display: none; }
+.g-toast.is-warn { border-color: #e0a040; color: #e0a040; }
+#g-pane-lyrics.is-readonly .g-ly-edit-only { display: none; }
 
 /* ---- Lyrics tab ---- */
 textarea {
