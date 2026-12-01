@@ -97,6 +97,13 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             res.end();
             return true;
         }
+        // Short address for typing on a TV or car screen: /tv/1234 (the room code) opens the extra-screen page.
+        const tv = /^\/tv\/(\d{4,8})\/?$/.exec(p);
+        if (tv) {
+            res.writeHead(302, { Location: "/apps/KarokNow/guest.html?code=" + tv[1] + "&screen=1" });
+            res.end();
+            return true;
+        }
         if (!p.startsWith("/room/")) return false;
 
         if (p === "/room/events" && req.method === "GET") {

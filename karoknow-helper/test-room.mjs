@@ -114,6 +114,10 @@ amy.stop(); await wait(200);
 assert.equal(host2.last("guests").data.count, 0);
 
 // /join goes to the guest page; /health lists Wi-Fi addresses
+const tvShort = await fetch(base + "/tv/1234", { redirect: "manual" });
+assert.equal(tvShort.status, 302);
+assert.equal(tvShort.headers.get("location"), "/apps/KarokNow/guest.html?code=1234&screen=1", "short /tv/CODE address opens the extra screen");
+assert.equal((await fetch(base + "/tv/12", { redirect: "manual" })).status, 404, "a bad code isn't forwarded");
 const j = await fetch(base + "/join?code=1234", { redirect: "manual" });
 assert.equal(j.headers.get("location"), "/apps/KarokNow/guest.html?code=1234");
 const h = await (await fetch(base + "/health")).json();

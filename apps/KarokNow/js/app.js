@@ -1062,7 +1062,7 @@
         $("kn-join-url").textContent = url ? url.replace(/\?code=.*/, "") : "This computer has no Wi-Fi address. Connect it to Wi-Fi or a hotspot.";
         $("kn-join-code").textContent = S.roomCode || "";
         $("kn-join-guests").textContent = (st.guests ? "In the room: " + st.names.join(", ") : "Nobody has joined yet.") + (st.screens ? " · " + st.screens + (st.screens === 1 ? " extra screen" : " extra screens") : "");
-        $("kn-join-screen").textContent = url ? url + "&screen=1" : "";
+        $("kn-join-screen").textContent = url ? url.replace(/\/join\?code=.*/, "/tv/" + S.roomCode) : "";
     }
 
     function openRoom(newCode) {

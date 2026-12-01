@@ -237,14 +237,14 @@ Everyone must be on **the same Wi-Fi**, or connected to the same **phone or tabl
 2. Scan the QR code on the TV with your phone's camera and open the link (or type the address shown under the code into your browser).
 3. Type your name and the room code, then press **Join**.
 4. **Search** for a song, or paste a YouTube link, and press **Add**. Your phone says how many songs are before yours.
-   - If search is resting or not working, use **Manual search**: it opens YouTube with your words. Copy the link of the video you want, come back and paste it.
+   - If search is resting or not working, use the small **Search on YouTube yourself** link under the results: it opens YouTube with your words. Copy the link of the video you want, come back and paste it.
 5. Under "Now playing" there are two tabs: **Add a song** (search, Manual search and pasting a link) and **Queue**, which shows how many songs are waiting, for example "Queue 3". Open **Queue** to see what's coming up; your songs are outlined. The phone remembers which tab you were on.
 
 ### Extra screens (the video on a second TV or tablet)
 
 One screen plays with sound and runs the room (the **main screen**). Any other device on the same Wi-Fi can show the same video, following the main screen: same song, same second, same "Up next".
 
-- **On a TV or a tablet you won't use for adding songs:** open the **extra screen link**. Press **Room** on the main screen to see it; it looks like `http://192.168.43.1:8787/join?code=1234&screen=1`. Bookmark it on the TV. It opens straight into the video, without asking for a name.
+- **On a TV or a tablet you won't use for adding songs:** open the **extra screen link**. Press **Room** on the main screen to see it; it looks like `http://192.168.43.1:8787/tv/1234` (short, so it is easy to type on a TV or car screen). Bookmark it on the TV. It opens straight into the video, without asking for a name.
 - **On a singer's phone or tablet:** join the room as usual, then tap **Show the video on this device**. **Back to the room** returns to adding songs.
 - An extra screen first asks you to press **Start with sound** or **Start without sound**. That press is what lets the browser play sound, so choosing it here works better than switching the sound on later (on a slow screen, changing the sound makes the video stall for a moment). Pick **with sound** on the screen that should be heard (usually only one screen should), and **without sound** on the others to avoid an echo. On a TV or car screen, use the remote or touch screen to press it.
 - Tap the video to show the buttons (**Unmute** or **Mute**, **Full screen**, **Back to the room**); they hide again after a few seconds.

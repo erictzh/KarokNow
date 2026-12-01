@@ -101,18 +101,13 @@ button.btn-solid { font-size: 14px; }
 .g-empty { color: var(--ui-fg-muted); font-size: 13px; }
 .g-foot { text-align: center; font-size: 11px; color: var(--ui-fg-muted); padding: 0 16px 24px; }
 .g-foot a { color: var(--ui-accent-text); }
-.g-manual {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px dashed var(--ui-border);
-    border-radius: 8px;
-}
-.g-manual.is-suggested { border: 1px solid var(--ui-accent); }
-.g-manual-text { flex: 1 1 auto; min-width: 0; }
-.g-h3 { font-size: 13px; font-weight: 600; }
-.g-manual button { flex: 0 0 auto; }
+/* Manual search: a quiet text link; it only becomes a visible box when search is stuck. */
+.g-manual { margin: 6px 0 0; }
+.g-linkbtn { background: none; border: 0; padding: 4px 0; min-height: 0; color: var(--ui-fg-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.g-manual-help { display: none; margin-top: 4px; }
+.g-manual.is-suggested { padding: 10px 12px; border: 1px solid var(--ui-accent); border-radius: 8px; }
+.g-manual.is-suggested .g-linkbtn { color: var(--ui-accent-text); font-size: 14px; font-weight: 600; }
+.g-manual.is-suggested .g-manual-help { display: block; }
 button:disabled { opacity: 0.5; cursor: default; }
 /* Display settings: the gear (bottom left) and Interface size. */
 .g-top, .g-main, .g-foot { zoom: var(--zn-ui-zoom, 1); }
