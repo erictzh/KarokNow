@@ -85,6 +85,10 @@ It never signs in to YouTube, never downloads videos or sound, and has nothing t
 
 ### Set it up on Windows
 
+Pick one way. Both give the same result.
+
+**Way 1: double-click (no typing)**
+
 1. Install **Node.js** from https://nodejs.org (the **LTS** button), then restart the computer.
 2. [Download KarokNow](https://github.com/erictzh/KarokNow/archive/refs/heads/main.zip), right-click the ZIP and choose **Extract All**.
 3. Open the extracted folder, then **karoknow-helper**.
@@ -94,6 +98,56 @@ It never signs in to YouTube, never downloads videos or sound, and has nothing t
 6. Open **https://erictzh.github.io/KarokNow/** (not the files you downloaded), go to Settings, choose the helper and press **Check**. If the browser asks to reach devices on your network, allow it.
 
 **Next time:** double-click **start-helper.cmd** again, or press **Start the helper** in KarokNow's Settings (after the one-time **setup-windows.cmd**). Each start gets the newest KarokNow first, so you never have to download the ZIP again. The same folder also has **update-helper.cmd** (only gets the newest version, without starting) and **check-search.cmd** (one test search, if searching stops working).
+
+**Way 2: type commands (like on Android)**
+
+1. Press the Windows key, type `cmd` and press Enter to open **Command Prompt**. Install Node.js and Git, one command at a time. Run each, wait for it to finish, then the next:
+
+   ```
+   winget install OpenJS.NodeJS.LTS
+   ```
+
+   ```
+   winget install Git.Git
+   ```
+
+   If `winget` isn't found, install them from https://nodejs.org and https://git-scm.com instead. Then **close Command Prompt and open it again**, so Windows finds the new programs.
+
+2. Get KarokNow and go into its helper folder, one command at a time:
+
+   ```
+   git clone https://github.com/erictzh/KarokNow
+   ```
+
+   ```
+   cd KarokNow\karoknow-helper
+   ```
+
+   ```
+   npm install
+   ```
+
+3. Start the helper:
+
+   ```
+   karok
+   ```
+
+   It gets the newest KarokNow, then starts the helper. Leave the window open while you sing; stop it with CTRL+C. (In PowerShell, type `.\karok` instead.)
+
+4. Open **https://erictzh.github.io/KarokNow/**, go to Settings, choose the helper and press **Check**.
+
+**Next time:** open Command Prompt and type these two, one at a time:
+
+```
+cd KarokNow\karoknow-helper
+```
+
+```
+karok
+```
+
+(If you cloned somewhere else, `cd` into that folder.) Two more commands, typed in the same folder: `karok-update` (only gets the newest KarokNow) and `karok-check` (one test search, if searching stops working).
 
 ### Set it up on a Mac
 
@@ -134,10 +188,11 @@ It never signs in to YouTube, never downloads videos or sound, and has nothing t
 | | Start the helper (gets the newest KarokNow first) | Only get the newest KarokNow | One test search (if searching fails) |
 | --- | --- | --- | --- |
 | **Windows** | double-click `start-helper.cmd` | double-click `update-helper.cmd` | double-click `check-search.cmd` |
+| **Windows (command line)** | type `karok` | type `karok-update` | type `karok-check` |
 | **Mac** | double-click `start-helper.command` | double-click `update-helper.command` | double-click `check-search.command` |
 | **Android (Termux)** | type `karok` (or tap the home-screen button) | type `karok-update` | type `karok-check` |
 
-On Windows and Mac these files are in the **karoknow-helper** folder. To stop the helper, close its window; in Termux, press CTRL, then c.
+On Windows and Mac these files are in the **karoknow-helper** folder (for the Windows command line, open Command Prompt and `cd` into it first). To stop the helper, close its window; in Termux, press CTRL, then c.
 
 When the helper starts, it shows its addresses, for example `http://192.168.1.20:8787`.
 

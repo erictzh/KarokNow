@@ -18,6 +18,7 @@ You need [Node.js](https://nodejs.org) (version 20 or newer). The first start in
 
 - **Start:** double-click `start-helper.cmd`. It first gets the newest KarokNow, then starts the helper. A window opens; leave it open while you sing.
 - **Only update:** double-click `update-helper.cmd`. **Test search:** double-click `check-search.cmd` (close the helper first).
+- **Or type commands:** open Command Prompt in this folder and type `karok` (gets the newest KarokNow, then starts the helper), `karok-update` (only updates) or `karok-check` (one test search). In PowerShell type `.\karok`. To get KarokNow this way: `winget install OpenJS.NodeJS.LTS`, `winget install Git.Git`, reopen Command Prompt, then `git clone https://github.com/erictzh/KarokNow`, `cd KarokNow\karoknow-helper`, `npm install`.
 - **Start from KarokNow's Settings:** double-click `setup-windows.cmd` once. After that, the **Start the helper** button in Settings opens the helper for you (your browser asks "Open KarokNow helper?"; you can tick "always allow"). `remove-windows.cmd` undoes it. If you move this folder, run the setup again.
 
 ### Mac
@@ -61,6 +62,7 @@ The helper can't run on them. Run it on a computer or an Android device on the s
 | | Start (gets the newest first) | Only update | Test search |
 | --- | --- | --- | --- |
 | Windows | `start-helper.cmd` | `update-helper.cmd` | `check-search.cmd` |
+| Windows (command line) | `karok` | `karok-update` | `karok-check` |
 | Mac | `start-helper.command` | `update-helper.command` | `check-search.command` |
 | Android (Termux) | `karok` | `karok-update` | `karok-check` |
 
