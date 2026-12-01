@@ -1037,6 +1037,7 @@
         $("kn-room-toggle").checked = st.open;
         $("kn-room-controls").checked = !!S.roomGuestControls;
         $("kn-room-pace").checked = !!S.roomScreenPace;
+        $("kn-room-pace-warn").hidden = !(S.roomScreenPace && st.connected && st.helperHasPace === false);
         $("kn-room-directqr").checked = !!S.roomDirectQr;
         $("kn-room-show").disabled = !st.connected;
         $("kn-room-start").hidden = !st.open || st.connected;

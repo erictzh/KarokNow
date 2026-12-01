@@ -227,7 +227,7 @@ export function createHelper({ searchImpl = youtubeSearch, limiter = createLimit
         if (url.pathname === "/health") {
             const port = server.address() && server.address().port;
             const nets = lanNetworks();
-            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 }, port,
+            return res.end(JSON.stringify({ ok: true, app: "karoknow-helper", features: ["screenpos"], ...limiter.status(), limits: { perClientCooldownSeconds: LIMITS.perClientCooldownMs / 1000 }, port,
                 wifi: nets.map((n) => "http://" + n.ip + ":" + port),
                 networks: nets.map((n) => ({ url: "http://" + n.ip + ":" + port, name: n.name, kind: n.kind })) }));
         }
