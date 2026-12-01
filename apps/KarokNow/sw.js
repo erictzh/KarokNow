@@ -1,11 +1,11 @@
 /* KarokNow's service worker: lets the app be installed and open without a connection.
    Always tries the network first, so an update shows up on the next load; the saved
    copy is only used when there's no connection. YouTube itself still needs the internet. */
-const CACHE = "karoknow-v5";
+const CACHE = "karoknow-v6";
 const SHELL = [
     "./", "index.html", "style.css", "manifest.webmanifest", "app-logo.png",
     "js/build.js", "js/storage.js", "js/sources.js", "js/player.js", "js/playlist.js", "js/layout.js", "js/search.js", "js/room.js", "js/lyrics.js", "lyrics.css", "js/app.js", "vendor/qrcode.js",
-    "guest.html", "guest.css", "js/guest.js", "manual.html", "manual.css", "manual.md", "vendor/marked.umd.js",
+    "guest.html", "guest.css", "js/guest.js", "js/lyrics.js", "lyrics.css", "vendor/jsQR.js", "manual.html", "manual.css", "manual.md", "vendor/marked.umd.js",
     "../../shared/styles/tokens.css", "../../shared/styles/buttons.css", "../../shared/styles/topbar.css",
     "../../shared/styles/scrollbars.css", "../../shared/styles/toggle.css",
     "../../shared/styles/displaySettings.css", "../../shared/js/displaySettings.js", "js/display.js", "js/guest-display.js",

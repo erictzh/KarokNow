@@ -219,6 +219,11 @@ body.g-screen-on .g-top, body.g-screen-on .g-main, body.g-screen-on .g-foot, bod
 .g-q-actions { flex: 0 0 100%; display: flex; gap: 8px; padding-top: 8px; }
 .g-q-actions button { flex: 1 1 0; min-height: 38px; font-size: 13px; }
 .g-ly-locked { margin-bottom: 8px; }
+.g-code-body { align-items: center; text-align: center; }
+.g-code-qr { background: #fff; padding: 10px; border-radius: 10px; width: 240px; max-width: 100%; box-sizing: border-box; margin: 8px auto; }
+.g-code-qr svg { display: block; width: 100%; height: auto; }
+.g-code-text { font-family: ui-monospace, monospace; letter-spacing: 0.2em; font-size: 18px; font-weight: 700; }
+.g-promote-text { font-size: 18px; font-weight: 700; padding: 8px 0; }
 .g-top-btns { display: flex; gap: 8px; align-items: center; }
 .g-top-btns button[hidden] { display: none; }
 /* Room settings (admins): a pop-up over the page. */

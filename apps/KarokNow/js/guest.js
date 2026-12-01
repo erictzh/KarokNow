@@ -160,6 +160,116 @@
         if (!isRealAdmin() && !$("g-pane-people").hidden) showTab("add");
         renderLyrics();
         renderPeople();
+        handlePendingPromote();
+    }
+
+    /* ---- One-time code: show mine, or scan someone's (admins) ---- */
+    let codeTimer = 0;
+    let pendingPromote = (new URLSearchParams(location.search).get("promote") || "").toUpperCase(); // from a code link opened by an ordinary camera app
+    if (pendingPromote) { const q = new URLSearchParams(location.search); q.delete("promote"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "")); }
+
+    function closeMyCode() { clearInterval(codeTimer); $("g-mycode").hidden = true; $("g-code-back").hidden = true; $("g-code-qr").textContent = ""; }
+    async function showMyCode() {
+        $("g-mycode").hidden = false;
+        $("g-code-back").hidden = false;
+        $("g-code-qr").textContent = "";
+        $("g-code-text").textContent = "";
+        $("g-code-left").textContent = "Making a code…";
+        clearInterval(codeTimer);
+        let d;
+        try {
+            const r = await fetch("/room/mycode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: me.code, guest: me.id }) });
+            d = await r.json();
+            if (!r.ok) throw new Error(d.error || "That didn't work.");
+        } catch (e) { $("g-code-left").textContent = e.message || "Couldn't reach the room."; return; }
+        // The link in the code: a normal camera app can open it too.
+        const link = location.origin + "/promote?t=" + d.token;
+        try { const q = qrcode(0, "M"); q.addData(link); q.make(); $("g-code-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); } catch (e) { $("g-code-qr").textContent = ""; }
+        $("g-code-text").textContent = d.token;
+        const until = Date.now() + d.ttl * 1000;
+        const tick = () => {
+            const left = Math.max(0, Math.round((until - Date.now()) / 1000));
+            if (left <= 0) { clearInterval(codeTimer); $("g-code-qr").textContent = ""; $("g-code-text").textContent = ""; $("g-code-left").textContent = "This code has run out. Make a new one."; return; }
+            $("g-code-left").textContent = "Works for " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + ", then it runs out.";
+        };
+        tick();
+        codeTimer = setInterval(tick, 1000);
+    }
+    document.addEventListener("kn-show-code", () => { if (me.code) showMyCode(); });
+    $("g-code-close").addEventListener("click", closeMyCode);
+    $("g-code-back").addEventListener("click", closeMyCode);
+    $("g-code-new").addEventListener("click", showMyCode);
+
+    /* Read a QR code from a photo (the live camera isn't allowed on a plain http address). */
+    function decodeQrFromFile(file) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                let found = null;
+                for (const maxSide of [1000, 1600, 600]) {
+                    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+                    const cv = document.createElement("canvas");
+                    cv.width = w; cv.height = h;
+                    const cx = cv.getContext("2d");
+                    cx.drawImage(img, 0, 0, w, h);
+                    try { found = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); } catch (e) { found = null; }
+                    if (found) break;
+                }
+                URL.revokeObjectURL(url);
+                resolve(found ? found.data : null);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+        });
+    }
+    const tokenFromText = (t) => { const m = /[?&]t=([A-Za-z0-9]{6,24})/.exec(t || "") || /^([A-Za-z0-9]{6,24})$/.exec((t || "").trim()); return m ? m[1].toUpperCase() : ""; };
+
+    let promoteToken = "";
+    function closePromote() { $("g-promote").hidden = true; $("g-promote-back").hidden = true; promoteToken = ""; }
+    async function scanPost(token, confirm) {
+        const r = await fetch("/room/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: me.code, guest: me.id, token, confirm: !!confirm }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "That didn't work.");
+        return d;
+    }
+    /* Look the code up, then ask "Make <name> an admin?". */
+    async function askPromote(token) {
+        try {
+            const d = await scanPost(token, false);
+            if (d.role === "admin") return flash(d.name + " is already an admin.");
+            promoteToken = token;
+            $("g-promote-text").textContent = "Make " + d.name + " an admin?";
+            $("g-promote").hidden = false;
+            $("g-promote-back").hidden = false;
+        } catch (e) { flash(e.message || "Couldn't reach the room.", true); }
+    }
+    $("g-promote-no").addEventListener("click", closePromote);
+    $("g-promote-back").addEventListener("click", closePromote);
+    $("g-promote-yes").addEventListener("click", async () => {
+        const t = promoteToken;
+        closePromote();
+        try { const d = await scanPost(t, true); flash(d.name + " is an admin now."); } catch (e) { flash(e.message || "Couldn't reach the room.", true); }
+    });
+    $("g-scan-btn").addEventListener("click", () => { $("g-scan-file").value = ""; $("g-scan-file").click(); });
+    $("g-scan-file").addEventListener("change", async () => {
+        const f = $("g-scan-file").files && $("g-scan-file").files[0];
+        if (!f) return;
+        $("g-scan-file").value = ""; // so taking the same photo again still counts
+        flash("Reading the code…");
+        const text = await decodeQrFromFile(f);
+        const token = tokenFromText(text);
+        if (!token) return flash("Couldn't find a code in that photo. Try again, closer and in focus.", true);
+        askPromote(token);
+    });
+    // A code link opened from an ordinary camera app: once in the room as an admin, ask to confirm.
+    function handlePendingPromote() {
+        if (!pendingPromote || !you()) return;
+        const t = pendingPromote;
+        pendingPromote = "";
+        if (!isRealAdmin()) return flash("Only an admin can use someone's code.", true);
+        askPromote(t);
     }
 
     /* Room settings (real admins): the main screen's own switches, from the phone. */

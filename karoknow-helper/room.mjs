@@ -33,7 +33,9 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         lastRequest: new Map(),
         people: new Map(), // device token -> { dev, pid, name, device, role ("user" | "admin"), joinedAt, leftAt, added }
         blocked: new Set(),// device tokens the host removed
+        promo: new Map(),  // one-time codes: token -> { dev, expires } (a phone shows one so an admin can scan it and make it admin)
     };
+    const PROMO_TTL_MS = 120000;
 
     const all = () => [room.host, ...[...room.guests.values()].map((g) => g.res)].filter(Boolean);
     const timer = setInterval(() => { for (const res of all()) res.write(": keep-alive\n\n"); }, limits.keepAliveMs);
@@ -169,6 +171,12 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             res.end();
             return true;
         }
+        // The link inside a phone's "show my code" QR: opens the guest page, which asks the admin to confirm.
+        if (p === "/promote") {
+            res.writeHead(302, { Location: "/apps/KarokNow/guest.html?promote=" + encodeURIComponent(clean(url.searchParams.get("t"), 24)) });
+            res.end();
+            return true;
+        }
         if (!p.startsWith("/room/")) return false;
 
         if (p === "/room/events" && req.method === "GET") {
@@ -184,6 +192,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                     room.guests.clear();
                     room.people.clear();
                     room.blocked.clear();
+                    room.promo.clear();
                     room.state = null;
                     room.lyrics = null;
                     room.lyricsRev++;
@@ -355,6 +364,41 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
             tellGuests();
             tellHostGuests();
             json(res, 200, { ok: true });
+            return true;
+        }
+
+        // A phone asks for a short-lived code to show (as a QR) to an admin.
+        if (p === "/room/mycode") {
+            const g = room.guests.get(clean(body.guest, 40));
+            const rec = personOf(g);
+            if (!room.code || body.code !== room.code || !g || !rec) { json(res, 403, { error: "You're not in this room any more. Reload the page." }); return true; }
+            const t = now();
+            for (const [tok, v] of room.promo) if (v.expires < t || v.dev === rec.dev) room.promo.delete(tok); // one live code per phone
+            const token = (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).toUpperCase().slice(0, 10);
+            room.promo.set(token, { dev: rec.dev, expires: t + PROMO_TTL_MS });
+            json(res, 200, { ok: true, token, ttl: Math.round(PROMO_TTL_MS / 1000) });
+            return true;
+        }
+
+        // An admin scanned a code: first to see whose it is, then (confirm: true) to make them admin.
+        if (p === "/room/scan") {
+            const me = room.guests.get(clean(body.guest, 40));
+            if (!room.code || body.code !== room.code || !me || !isRealAdmin(me)) { json(res, 403, { error: "Only an admin can do that." }); return true; }
+            const token = clean(body.token, 24).toUpperCase();
+            const entry = room.promo.get(token);
+            if (!entry || entry.expires < now()) { room.promo.delete(token); json(res, 404, { error: "That code has run out or isn't right. Ask them to show a new one." }); return true; }
+            const target = room.people.get(entry.dev);
+            if (!target || room.blocked.has(entry.dev)) { json(res, 404, { error: "That person isn't in the room." }); return true; }
+            if (target === personOf(me)) { json(res, 400, { error: "That's your own code." }); return true; }
+            if (!body.confirm) { json(res, 200, { ok: true, name: target.name, role: target.role }); return true; }
+            room.promo.delete(token);
+            if (target.role !== "admin") {
+                target.role = "admin";
+                for (const g of room.guests.values()) if (g.dev === target.dev) push(g.res, "reply", { text: "You're an admin now.", ok: true });
+                tellGuests();
+                tellHostGuests();
+            }
+            json(res, 200, { ok: true, name: target.name, role: "admin" });
             return true;
         }
 

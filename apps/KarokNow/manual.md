@@ -269,6 +269,7 @@ Everyone who joins is a **user**. You (the main screen) decide who is an **admin
 | Make other people admins | no | yes |
 
 - **Make someone an admin:** in **Settings → Room for guests** the list shows everyone who joined, with their name, device, when they joined and how many songs they added. Tick **Admin** next to a name. **Remove** sends someone away, and they can't come back until you press **Make a new code**.
+- **By scanning (in person):** on the person's phone, tap the gear and choose **Show my code to an admin**. On an admin phone, open **People** and press **Scan** (top right), take a photo of the code, then press **Yes, make admin**. The code works for two minutes and only once, and nobody is promoted until the admin confirms. The code is also a link, so an admin can use the ordinary camera app instead: opening the link asks the same question. (The live camera can't be used inside the page because the room address isn't a secure https address; taking a photo works everywhere.)
 - An admin phone shows an **Admin** tag and a **People** tab, where they can make others admins too. A phone keeps its role when the page is reloaded or reopened, until the code changes or the helper is restarted.
 - **Make everyone an admin** is one switch for a relaxed party: every phone gets the admin powers, except making other people admins.
 - Two people with the same name get "(2)" after the second name, so you can tell them apart. A song counts as someone's own by who added it (or by the name on it).

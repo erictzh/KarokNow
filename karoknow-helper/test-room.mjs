@@ -229,6 +229,25 @@ await wait(1700);
 assert.equal((await post("/room/request", { code: "1234", guest: "amy1", action: "setting", key: "shuffle", value: true })).status, 403, "a plain user may not");
 // An admin removes a normal guest, but not another admin
 assert.equal((await post("/room/kick", { code: "1234", guest: "ben9", pid: benRec.pid })).status, 403, "not themselves / not admins");
+// A phone shows a one-time code; an admin scans it and confirms
+assert.equal((await post("/room/mycode", { code: "1234", guest: "nobody" })).status, 403);
+const mc = await (await post("/room/mycode", { code: "1234", guest: "amy1" })).json();
+assert.ok(mc.token && mc.ttl > 0, "a code is given");
+assert.equal((await post("/room/scan", { code: "1234", guest: "amy1", token: mc.token })).status, 403, "a user can't scan");
+let pv = await post("/room/scan", { code: "1234", guest: "ben9", token: mc.token });
+assert.equal(pv.status, 200);
+pv = await pv.json();
+assert.equal(pv.name, "Amy"); assert.equal(pv.role, "user");
+assert.equal((await post("/room/scan", { code: "1234", guest: "ben9", token: "WRONGCODE1" })).status, 404, "a wrong code is refused");
+assert.equal(host2.last("guests").data.people.find((x) => x.name === "Amy").role, "user", "looking doesn't promote");
+assert.equal((await post("/room/scan", { code: "1234", guest: "ben9", token: mc.token, confirm: true })).status, 200);
+await wait(150);
+assert.equal(amy.last("state").data.you.role, "admin", "the scanned phone became an admin");
+assert.equal((await post("/room/scan", { code: "1234", guest: "ben9", token: mc.token, confirm: true })).status, 404, "a code works once");
+const mc2 = await (await post("/room/mycode", { code: "1234", guest: "amy1" })).json();
+assert.equal((await post("/room/scan", { code: "1234", guest: "amy1", token: mc2.token })).status, 400, "not your own code");
+const promo = await fetch(base + "/promote?t=ABC123", { redirect: "manual" });
+assert.equal(promo.status, 302); assert.equal(promo.headers.get("location"), "/apps/KarokNow/guest.html?promote=ABC123");
 // Removing someone
 assert.equal((await post("/room/kick", { code: "1234", guest: "ben9", pid: a2.pid })).status, 403, "only the host removes");
 assert.equal((await post("/room/kick", { code: "1234", key: "secretkey1", pid: a2.pid })).status, 200);

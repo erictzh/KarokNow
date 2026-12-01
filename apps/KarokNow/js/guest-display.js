@@ -48,6 +48,23 @@ if (panel) {
     });
 }
 
+// Show my code: a one-time QR an admin scans to make this phone an admin.
+if (panel) {
+    const box = document.createElement("div");
+    box.className = "zn-display-about g-in-room-only";
+    const a = document.createElement("a");
+    a.href = "#";
+    a.textContent = "Show my code to an admin";
+    a.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.dispatchEvent(new CustomEvent("kn-show-code"));
+        const gear = display.element.querySelector(".zn-display-gear");
+        if (gear && !panel.hidden) gear.click();
+    });
+    box.appendChild(a);
+    panel.appendChild(box);
+}
+
 // "Show the video on this device": the page's own code (guest.js) listens for this and switches to the video view.
 if (panel) {
     const box = document.createElement("div");

@@ -90,7 +90,12 @@
     </div>
 
     <div id="g-pane-people" class="g-card" role="tabpanel" aria-labelledby="g-tab-people" hidden>
-      <div class="g-h2">Who is here <span class="g-help">(make someone an admin so they can use all the buttons)</span></div>
+      <div class="g-ly-head">
+        <div class="g-h2">Who is here</div>
+        <button type="button" id="g-scan-btn" class="g-ly-fullbtn" title="Take a photo of the code on someone's phone to make them an admin">Scan</button>
+        <input type="file" id="g-scan-file" accept="image/*" capture="environment" hidden>
+      </div>
+      <div class="g-help">Make someone an admin so they can use all the buttons. Or press <b>Scan</b> and take a photo of the code on their phone (they find it in their gear: <b>Show my code</b>).</div>
       <ul id="g-people" class="g-people"></ul>
     </div>
 
@@ -163,6 +168,30 @@
   </div>
 </section>
 
+<!-- My one-time code (shown to an admin) -->
+<div id="g-code-back" class="g-set-back" hidden></div>
+<div id="g-mycode" class="g-set" role="dialog" aria-labelledby="g-code-title" hidden>
+  <div class="g-set-head"><span id="g-code-title">My code</span><button type="button" id="g-code-close" aria-label="Close">&#10005;</button></div>
+  <div class="g-set-body g-code-body">
+    <div class="g-help">Show this to an admin. They press Scan on the People tab and take a photo of it.</div>
+    <div id="g-code-qr" class="g-code-qr"></div>
+    <div id="g-code-text" class="g-code-text"></div>
+    <div id="g-code-left" class="g-help"></div>
+    <button type="button" id="g-code-new" class="btn-solid">Make a new code</button>
+  </div>
+</div>
+
+<!-- An admin scanned a code: confirm -->
+<div id="g-promote-back" class="g-set-back" hidden></div>
+<div id="g-promote" class="g-set" role="dialog" aria-labelledby="g-promote-title" hidden>
+  <div class="g-set-head"><span id="g-promote-title">Make an admin?</span></div>
+  <div class="g-set-body">
+    <div id="g-promote-text" class="g-promote-text"></div>
+    <div class="g-help">Admins can use all the buttons, play any song and make others admin.</div>
+    <div class="g-row g-ly-btns"><button type="button" id="g-promote-yes" class="btn-solid">Yes, make admin</button><button type="button" id="g-promote-no">No</button></div>
+  </div>
+</div>
+
 <!-- Room settings (admins) -->
 <div id="g-set-back" class="g-set-back" hidden></div>
 <div id="g-set" class="g-set" role="dialog" aria-labelledby="g-set-title" hidden>
@@ -184,6 +213,8 @@
 <footer class="g-foot">KarokNow · build <span id="g-build">?</span> · <a href="manual.html#join-as-a-singer-on-your-phone" target="_blank" rel="noopener">How this works</a></footer>
 
 <script src="js/build.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/player.js"></script>
 <script src="js/lyrics.js"></script>
