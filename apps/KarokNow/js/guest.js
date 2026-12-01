@@ -549,14 +549,14 @@
 
     /* ---- Words (lyrics): paste them here; scrolling here scrolls them on the TV and the tablet ---- */
     const lyPhone = KN.lyrics.mount($("g-ly-view"), { controller: true, scale: 0.065, min: 16, onUser: (p) => sendLyrics("move", { pos: p }) });
-    const lyTv = KN.lyrics.mount($("g-ly-tvbox"), { scale: 0.065 });
+    const lyTv = KN.lyrics.mount($("g-ly-tvbox"), { scale: 0.04 });
     let lyEditing = false;     // the paste box is open (also while there are words, to change them)
     let lyTvHidden = false;    // this screen's own "Words: off"
-    let speedTimer = 0;
+    let speedTimer = 0, lhTimer = 0;
 
     function sendLyrics(action, extra) {
         const body = Object.assign({ code: me.code, guest: me.id, action: action, rev: lyPhone.rev() }, extra || {});
-        if (action === "move") { body.auto = lyPhone.auto(); body.secs = lyPhone.secs(); }
+        if (action === "move") { body.auto = lyPhone.auto(); body.secs = lyPhone.secs(); body.lh = lyPhone.lh(); }
         return fetch("/room/lyrics", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
             .then((r) => r.json().catch(() => ({})).then((d) => ({ ok: r.ok, error: d.error })))
             .catch(() => ({ ok: false, error: "Couldn't reach the room." }));
@@ -579,9 +579,10 @@
         if (!d.clear && lyPhone.hasText()) {
             if (typeof d.text === "string") lyEditing = false;
             if (document.activeElement !== $("g-ly-speed")) $("g-ly-speed").value = String(KN.lyrics.sliderFromSecs(lyPhone.secs()));
+            if (document.activeElement !== $("g-ly-lh")) $("g-ly-lh").value = String(lyPhone.lh());
             $("g-ly-by").textContent = d.by ? "Words from " + d.by : "";
         }
-        if (d.clear) lyEditing = false;
+        if (d.clear) { lyEditing = false; setLyFull(false); }
         renderLyrics();
     }
 
@@ -599,7 +600,7 @@
         const text = $("g-ly-text").value.trim();
         if (!text) return msg($("g-ly-msg"), "Paste the words first.", "warn");
         msg($("g-ly-msg"), "Sending…", "");
-        const r = await sendLyrics("set", { text: text, pos: 0, auto: false, secs: KN.lyrics.secsFromSlider($("g-ly-speed").value) });
+        const r = await sendLyrics("set", { text: text, pos: 0, auto: false, secs: KN.lyrics.secsFromSlider($("g-ly-speed").value), lh: Number($("g-ly-lh").value) || 1.5 });
         if (!r.ok) return msg($("g-ly-msg"), r.error || "That didn't work. Try again.", "warn");
         lyEditing = false;
         $("g-ly-text").value = "";
@@ -620,6 +621,20 @@
         clearTimeout(speedTimer);
         speedTimer = setTimeout(() => sendLyrics("move", { pos: lyPhone.current() }), 120);
     });
+    $("g-ly-lh").addEventListener("input", () => {
+        lyPhone.setLocal({ lh: Number($("g-ly-lh").value) });
+        clearTimeout(lhTimer);
+        lhTimer = setTimeout(() => sendLyrics("move", { pos: lyPhone.current() }), 120);
+    });
+    function setLyFull(on) {
+        $("g-ly-live").classList.toggle("is-full", on);
+        document.body.classList.toggle("g-ly-lock", on);
+        $("g-ly-full").hidden = on;
+        $("g-ly-close").hidden = !on;
+        lyPhone.refit();
+    }
+    $("g-ly-full").addEventListener("click", () => setLyFull(true));
+    $("g-ly-close").addEventListener("click", () => setLyFull(false));
     $("g-ly-toggle").addEventListener("click", () => {
         lyTvHidden = !lyTvHidden;
         $("g-lyrics").hidden = lyTvHidden || !lyTv.hasText();

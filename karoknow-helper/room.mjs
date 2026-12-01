@@ -77,7 +77,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
     function lyricsEvent(withText, from) {
         const l = room.lyrics;
         if (!l) return { rev: room.lyricsRev, clear: true };
-        const d = { rev: room.lyricsRev, pos: l.pos, auto: l.auto, secs: l.secs, age: Math.max(0, now() - l.at), by: l.by, from: from || "" };
+        const d = { rev: room.lyricsRev, pos: l.pos, auto: l.auto, secs: l.secs, lh: l.lh, age: Math.max(0, now() - l.at), by: l.by, from: from || "" };
         if (withText) d.text = l.text;
         return d;
     }
@@ -239,7 +239,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 const text = String(body.text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, limits.maxLyricsChars ?? 20000);
                 if (!text) { json(res, 400, { error: "There are no words to show." }); return true; }
                 room.lyricsRev++;
-                room.lyrics = { text, songId: room.lastSync ? room.lastSync.data.id : "", by: (g && g.name) || "", pos: num(body.pos, 0, 1, 0), auto: !!body.auto, secs: num(body.secs, 20, 1800, 240), at: t };
+                room.lyrics = { text, songId: room.lastSync ? room.lastSync.data.id : "", by: (g && g.name) || "", pos: num(body.pos, 0, 1, 0), auto: !!body.auto, secs: num(body.secs, 20, 1800, 240), lh: num(body.lh, 1, 3, 1.5), at: t };
                 tellLyrics(true, who);
             } else if (action === "move") {
                 if (!room.lyrics || Number(body.rev) !== room.lyricsRev) { json(res, 409, { error: "The words changed." }); return true; }
@@ -247,6 +247,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 l.pos = num(body.pos, 0, 1, l.pos);
                 l.auto = !!body.auto;
                 l.secs = num(body.secs, 20, 1800, l.secs);
+                l.lh = num(body.lh, 1, 3, l.lh);
                 l.at = t;
                 tellLyrics(false, who);
             } else if (action === "clear") {

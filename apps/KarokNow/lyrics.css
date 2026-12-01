@@ -18,12 +18,11 @@
     color: #fff;
     text-shadow: 0 2px 6px #000;
 }
-/* Over the video: the right half, dark enough to read on any picture. */
+/* Over the whole video: a see-through black box, dark enough to read on any picture. */
 .kn-ly-panel {
-    position: absolute; top: 0; right: 0; bottom: 0;
-    width: 50%;
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     z-index: 4;
-    background: rgba(8, 6, 5, 0.82);
+    background: rgba(0, 0, 0, 0.72);
 }
 .kn-ly-panel[hidden] { display: none; }
 .kn-ly-x {

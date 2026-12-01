@@ -200,3 +200,17 @@ textarea:focus { outline: 2px solid var(--ui-accent-text); outline-offset: 1px; 
 .g-ly-speed { display: flex; align-items: center; margin: 12px 0 4px; font-size: 12px; color: var(--ui-fg-muted); }
 .g-ly-speed input { flex: 1 1 auto; margin: 0 10px; }
 .g-video .kn-ly-panel { z-index: 3; }
+.g-ly-head { display: flex; align-items: center; justify-content: space-between; }
+.g-ly-fullbtn { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+/* "Bigger view": the words fill the phone's screen, with the buttons underneath. */
+body.g-ly-lock { overflow: hidden; }
+#g-ly-live.is-full {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999;
+    display: flex; flex-direction: column;
+    padding: 10px 12px; box-sizing: border-box;
+    background: #14100e; overflow-y: auto;
+}
+#g-ly-live.is-full .g-ly-view { flex: 1 1 auto; height: auto; min-height: 200px; }
+#g-ly-live.is-full .g-ly-head .g-label { display: none; }
+#g-ly-live.is-full .g-ly-head { justify-content: flex-end; }
+#g-ly-live.is-full #g-ly-change, #g-ly-live.is-full #g-ly-clear, #g-ly-live.is-full #g-ly-by { display: none; }
