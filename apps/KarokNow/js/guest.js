@@ -694,6 +694,18 @@
     $("g-next").addEventListener("click", () => request({ action: "next" }));
     $("g-prev").addEventListener("click", () => request({ action: "prev" }));
     $("g-restart").addEventListener("click", () => request({ action: "restart" }));
+    /* Changing the name (from the gear pop-up, see guest-display.js): the phone joins the room again under the new name. */
+    KN.guestName = {
+        get: () => me.name || "",
+        set: (name) => {
+            name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 30);
+            if (!name) return false;
+            me.name = name;
+            saveMe();
+            if (es && !screenMode) connect();
+            return true;
+        },
+    };
     // The small link in the gear pop-up (see guest-display.js).
     document.addEventListener("kn-show-video", () => { if (me.code) setScreenMode(true); });
     $("g-screen-back").addEventListener("click", () => setScreenMode(false));
