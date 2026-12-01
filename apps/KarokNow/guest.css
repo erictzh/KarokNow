@@ -96,7 +96,7 @@ button.btn-solid { font-size: 14px; }
 .g-queue li.is-mine { border-color: var(--ui-accent); }
 .g-queue .g-num { width: 22px; text-align: right; color: var(--ui-fg-muted); font-size: 13px; flex: 0 0 auto; }
 .g-queue img { width: 64px; height: 36px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; background: #000; }
-.g-queue .g-q-text { min-width: 0; }
+.g-queue .g-q-text { flex: 1 1 0; min-width: 0; }
 .g-queue .g-q-title { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-empty { color: var(--ui-fg-muted); font-size: 13px; }
 .g-foot { text-align: center; font-size: 11px; color: var(--ui-fg-muted); padding: 0 16px 24px; }
