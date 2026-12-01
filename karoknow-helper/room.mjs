@@ -158,7 +158,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         if (p === "/room/sync") {
             if (!room.host || body.code !== room.code || body.key !== room.hostKey) { json(res, 403, { error: "This screen isn't running the room." }); return true; }
             const d = body.sync && typeof body.sync === "object" ? body.sync : null;
-            room.lastSync = d ? { data: { id: clean(d.id, 11), t: Number(d.t) || 0, playing: !!d.playing, pace: !!d.pace, seq: Number(d.seq) || 0 }, at: now() } : null;
+            room.lastSync = d ? { data: { id: clean(d.id, 11), t: Number(d.t) || 0, playing: !!d.playing, pace: !!d.pace, hold: !!d.hold, seq: Number(d.seq) || 0 }, at: now() } : null;
             tellScreens();
             json(res, 200, { ok: true });
             return true;
@@ -168,7 +168,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
         if (p === "/room/screenpos") {
             const g = room.guests.get(clean(body.guest, 40));
             if (!room.code || body.code !== room.code || !g || !g.screen) { json(res, 403, { error: "Not an extra screen of this room." }); return true; }
-            if (room.host) push(room.host, "screenpos", { id: clean(body.id, 11), t: Number(body.t) || 0, buffering: !!body.buffering, age: Math.max(0, Math.min(5000, Number(body.age) || 0)) });
+            if (room.host) push(room.host, "screenpos", { id: clean(body.id, 11), t: Number(body.t) || 0, buffering: !!body.buffering, dur: Math.max(0, Number(body.dur) || 0), age: Math.max(0, Math.min(5000, Number(body.age) || 0)) });
             json(res, 200, { ok: true });
             return true;
         }

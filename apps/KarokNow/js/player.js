@@ -135,7 +135,7 @@
     /* ================= bridge: the player lives in a page on erictzh.github.io ================= */
     let frame = null, frameWin = null, frameOrigin = "";
     let initDone = null;                 // { resolve, reject, timer, muted }
-    const mirror = { state: -1, t: 0, at: 0, muted: true, id: null, title: "", author: "" };
+    const mirror = { dur: 0, state: -1, t: 0, at: 0, muted: true, id: null, title: "", author: "" };
     const playlistWaiters = {};
     let playlistSeq = 0;
 
@@ -146,6 +146,7 @@
 
     function takeSnapshot(m) {
         if (typeof m.t === "number") { mirror.t = m.t; mirror.at = performance.now(); }
+        if (typeof m.dur === "number") mirror.dur = m.dur;
         if (typeof m.state === "number") mirror.state = m.state;
         if (typeof m.muted === "boolean") mirror.muted = m.muted;
         if (m.id !== undefined) mirror.id = m.id;
@@ -242,6 +243,12 @@
         if (BRIDGED) return mirror.state === STATE.PLAYING ? mirror.t + (performance.now() - mirror.at) / 1000 : mirror.t;
         try { return yt.getCurrentTime() || 0; } catch (e) { return 0; }
     }
+    /* Length of the video in seconds (0 when not known yet). An ad has a different length from the song. */
+    function duration() {
+        if (!ready) return 0;
+        if (BRIDGED) return mirror.dur || 0;
+        try { return yt.getDuration() || 0; } catch (e) { return 0; }
+    }
     /* Speed (1 = normal). Used by extra screens to catch up or wait gently, without jumping. */
     let curRate = 1;
     function rate(r) {
@@ -276,7 +283,7 @@
     function readPlaylist(listId, timeoutMs) { return BRIDGED ? readPlaylistBridge(listId, timeoutMs) : readPlaylistDirect(listId, timeoutMs); }
 
     KN.player = {
-        init, play, cue, stop, pause, resume, restart, state, time, seek, rate, mute, unmute, isMuted, currentId, videoData, readPlaylist, on, STATE, loadApi,
+        init, play, cue, stop, pause, resume, restart, state, time, seek, rate, duration, mute, unmute, isMuted, currentId, videoData, readPlaylist, on, STATE, loadApi,
         get bridged() { return BRIDGED; },
     };
 })();

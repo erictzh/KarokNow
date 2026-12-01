@@ -40,7 +40,7 @@
             const d = await r.json();
             status.wifi = Array.isArray(d.wifi) ? d.wifi : [];
             status.networks = Array.isArray(d.networks) ? d.networks : [];
-            status.helperHasPace = Array.isArray(d.features) && d.features.indexOf("screenpos") >= 0;
+            status.helperHasPace = Array.isArray(d.features) && d.features.indexOf("hold") >= 0;
         } catch (e) {
             status.wifi = [];
             status.networks = [];

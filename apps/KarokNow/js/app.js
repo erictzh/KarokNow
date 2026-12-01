@@ -983,7 +983,7 @@
         if (IS_REMOTE || !KN.room.status.open || !KN.room.status.connected) return;
         const st = KN.player.state();
         const P = KN.player.STATE;
-        KN.room.sync({ id: playing.songId || "", t: KN.player.time(), playing: !!playing.songId && (st === P.PLAYING || st === P.BUFFERING), pace: !!S.roomScreenPace, seq: restartSeq });
+        KN.room.sync({ id: playing.songId || "", t: KN.player.time(), playing: !holdId && !!playing.songId && (st === P.PLAYING || st === P.BUFFERING), pace: !!S.roomScreenPace, hold: !!holdId, seq: restartSeq });
     }
     /* A restart pressed on this screen must reach the extra screen even when it sets the pace. */
     let restartSeq = 0;
@@ -994,10 +994,37 @@
     let screenPos = null;   // { id, t, buffering, at }
     let paceJumpAt = 0;
     KN.room.onScreenPos = function (d) {
-        screenPos = { id: d.id, t: Number(d.t) || 0, buffering: !!d.buffering, at: performance.now() - (Number(d.age) || 0) };
+        screenPos = { id: d.id, dur: Number(d.dur) || 0, t: Number(d.t) || 0, buffering: !!d.buffering, at: performance.now() - (Number(d.age) || 0) };
     };
+    /* Start together: when a new song begins on this screen, the extra screen waits at the start. It is
+       let go when this screen has really started the song (not an ad: an ad has a different length),
+       or after 30 seconds at the most. */
+    let holdId = null, holdAt = 0, lastSongSeen = null;
     setInterval(function () {
         if (IS_REMOTE) return;
+        const nowMs = performance.now();
+        if (!S.roomScreenPace || !KN.room.status.screens || !KN.room.status.connected) {
+            if (holdId) { holdId = null; sendSync(); }
+            lastSongSeen = playing.songId;
+            return;
+        }
+        if (playing.songId !== lastSongSeen) {
+            lastSongSeen = playing.songId;
+            holdId = playing.songId || null;
+            holdAt = nowMs;
+            if (holdId) sendSync();
+        }
+        if (!holdId) return;
+        const PS = KN.player.STATE;
+        const tvDur = screenPos && screenPos.id === holdId ? screenPos.dur : 0;
+        const mine = KN.player.duration();
+        const started = KN.player.state() === PS.PLAYING && KN.player.time() >= 0.8;
+        const isSong = tvDur > 0 && mine > 0 ? Math.abs(mine - tvDur) < 2 : nowMs - holdAt > 3000;   // length unknown: no way to tell an ad, go after 3 s
+        if ((started && isSong) || nowMs - holdAt > 30000) { holdId = null; sendSync(); }
+    }, 400);
+
+    setInterval(function () {
+        if (IS_REMOTE || holdId) return;
         const P = KN.player.STATE;
         // No TV linked, switched off, the TV went quiet (over 6 s), or it is waiting: play at normal speed on our own clock.
         if (!S.roomScreenPace || !screenPos || !KN.room.status.screens || performance.now() - screenPos.at > 6000 || screenPos.buffering) { KN.player.rate(1); return; }

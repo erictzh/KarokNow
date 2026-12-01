@@ -321,7 +321,7 @@
         const now = performance.now();
         const flipped = !sync || sync.playing !== playing || sync.id !== (d.id || "");
         const seqChanged = !!sync && (Number(d.seq) || 0) !== sync.seq;
-        sync = { id: d.id || "", t: Number(d.t) || 0, playing, at: now - (Number(d.age) || 0), changedAt: flipped ? now : sync.changedAt, pace: !!d.pace, seq: Number(d.seq) || 0 };
+        sync = { id: d.id || "", t: Number(d.t) || 0, playing, at: now - (Number(d.age) || 0), changedAt: flipped ? now : sync.changedAt, pace: !!d.pace, hold: !!d.hold, seq: Number(d.seq) || 0 };
         // The main screen restarted the song: even when this screen sets the pace, go back to its position.
         if (seqChanged && sync.pace && playerReady && loadedId === sync.id) { KN.player.seek(sync.t); quietUntil = now + 2000; }
         if (screenMode) follow();
@@ -362,6 +362,7 @@
         softAllowedAt = performance.now() + SOFT_REST_MS;
     }
 
+    let wasHeld = false;         // waiting at the start of a song until the main screen has really started it
     let lastReport = 0;
     function reportPosition(buffering) {
         const now = performance.now();
@@ -370,7 +371,7 @@
         fetch("/room/screenpos", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: me.code, guest: me.id, id: loadedId, t: KN.player.time(), buffering: !!buffering, age: 0 }),
+            body: JSON.stringify({ code: me.code, guest: me.id, id: loadedId, t: KN.player.time(), dur: KN.player.duration(), buffering: !!buffering, age: 0 }),
         }).catch(() => {});
     }
 
@@ -389,11 +390,28 @@
             softAllowedAt = now + SOFT_REST_MS;
             awaitingStart = true;
             KN.player.rate(1);
+            if (sync.hold) { KN.player.cue(sync.id); wasHeld = true; return renderScreen(); }   // wait at the start
             KN.player.play(sync.id, Math.max(0, expected() + (sync.playing ? lead : 0)));
             if (!sync.playing) setTimeout(() => KN.player.pause(), 600);
             return renderScreen();
         }
         const st = KN.player.state();
+        if (sync.hold) {
+            // The main screen is still getting its song started (ads...): wait at the start, and say how long the video is.
+            wasHeld = true;
+            if (st === P.PLAYING || st === P.BUFFERING) KN.player.pause();
+            reportPosition(false);
+            return renderScreen();
+        }
+        if (wasHeld) {
+            // Let go together with the main screen.
+            wasHeld = false;
+            KN.player.seek(expected() + lead);
+            KN.player.resume();
+            quietUntil = now + 2500;
+            awaitingStart = true;
+            return renderScreen();
+        }
         if (sync.playing && st !== P.PLAYING && st !== P.BUFFERING) KN.player.resume();
         // Pause only once the main screen has stayed paused for a moment (a flicker mustn't stop this one).
         if (!sync.playing && (st === P.PLAYING || st === P.BUFFERING) && now - sync.changedAt > PAUSE_WAIT_MS) KN.player.pause();

@@ -34,7 +34,7 @@
     function post(m) { m.kn = "player"; try { parentWin.postMessage(m, "*"); } catch (e) { /* parent gone */ } }
     function snapshot() {
         var v = P.videoData() || {};
-        return { t: P.time(), state: P.state(), muted: P.isMuted(), id: v.video_id || null, title: v.title || "", author: v.author || "" };
+        return { dur: P.duration(), t: P.time(), state: P.state(), muted: P.isMuted(), id: v.video_id || null, title: v.title || "", author: v.author || "" };
     }
     P.on("state", function (st) { var s = snapshot(); s.ev = "state"; s.data = st; post(s); });
     P.on("error", function (code) { post({ ev: "error", data: code }); });
