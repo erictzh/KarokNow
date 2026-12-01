@@ -1105,7 +1105,8 @@
             const pl = roomList();
             if (pl.songs.some((x) => x.id === r.id)) return KN.room.reply(r.guest, "That song is already in the list.", false);
             const limit = S.roomSongLimit || 0;
-            if (limit > 0 && !r.admin) {
+            const realAdmin = r.role !== undefined ? r.role === "admin" : !!r.admin; // "everyone is an admin" phones are still limited
+            if (limit > 0 && !realAdmin) {
                 const waiting = pendingOf(r.pid, r.name);
                 if (waiting >= limit) return KN.room.reply(r.guest, "You can have " + limit + (limit === 1 ? " song" : " songs") + " waiting at a time, and you have " + waiting + ". Add another once one of yours has played.", false);
             }

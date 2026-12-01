@@ -379,7 +379,7 @@
         $("g-controls").hidden = !canControl();
         const limit = (room.settings && room.settings.songLimit) || 0;
         const mine = (room.queue || []).filter((s) => s.by && me.name && s.by.toLowerCase() === me.name.toLowerCase()).length;
-        $("g-limit-note").hidden = !(limit > 0 && !isAdmin());
+        $("g-limit-note").hidden = !(limit > 0 && !isRealAdmin());
         $("g-limit-note").textContent = limit > 0 ? "Each guest can have " + limit + (limit === 1 ? " song" : " songs") + " waiting at a time. You have " + mine + " waiting." : "";
         $("g-toggle").innerHTML = room.playing ? ICON.pause : ICON.play;
         $("g-toggle").title = room.playing ? "Pause" : "Play";

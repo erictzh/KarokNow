@@ -430,6 +430,7 @@ export function createRoom(limits = ROOM_LIMITS, now = () => Date.now()) {
                 guest: id,
                 pid: (personOf(gst) || {}).pid || "",
                 admin, owner,
+                role: (personOf(gst) || {}).role || "user",
                 name: room.guests.get(id).name || clean(body.name, 30),
                 action,
                 id: ["add", "play", "playnext", "remove"].includes(action) ? body.id : undefined,
