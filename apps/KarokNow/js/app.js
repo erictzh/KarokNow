@@ -1231,6 +1231,7 @@
     function wirePeople() {
         $("kn-people-btn").addEventListener("click", () => ($("kn-people-win").hidden ? openPeople() : closePeople()));
         $("kn-people-close").addEventListener("click", closePeople);
+        $("kn-people-find").addEventListener("input", () => renderPeople(KN.room.status));
         window.addEventListener("resize", () => { if (!$("kn-people-win").hidden) placePeople(); });
         $("kn-people-head").addEventListener("pointerdown", (e) => {
             if (e.target.closest("button") || (e.button !== undefined && e.button !== 0)) return;
@@ -1268,11 +1269,18 @@
         $("kn-people-btn").textContent = people.length ? "People · " + online : "People";
         $("kn-people-title").textContent = "People" + (people.length ? " · " + online + " here" + (people.length > online ? ", " + (people.length - online) + " away" : "") : "");
         $("kn-people-empty").hidden = people.length > 0;
-        const sig = JSON.stringify(people);
+        // With a long list, a box to find a name appears.
+        const find = $("kn-people-find");
+        find.hidden = people.length <= 8;
+        const q = find.hidden ? "" : find.value.trim().toLowerCase();
+        const shown = q ? people.filter((x) => x.name.toLowerCase().includes(q)) : people;
+        $("kn-people-none").hidden = !(q && !shown.length);
+        const sig = JSON.stringify([shown, q]);
         if (box.dataset.sig === sig) return;
         box.dataset.sig = sig;
+        const keepScroll = box.closest(".kn-float-body").scrollTop; // a changing list doesn't jump back to the top
         box.textContent = "";
-        for (const p of people) {
+        for (const p of shown) {
             const row = document.createElement("div");
             row.className = "kn-person" + (p.online ? "" : " is-offline");
             const dot = document.createElement("span");
@@ -1305,6 +1313,7 @@
             row.append(dot, text, admin, x);
             box.appendChild(row);
         }
+        box.closest(".kn-float-body").scrollTop = keepScroll;
     }
 
     function renderJoinDialog() {
