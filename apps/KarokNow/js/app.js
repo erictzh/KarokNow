@@ -1175,6 +1175,8 @@
         $("kn-room-show").disabled = !st.connected;
         $("kn-room-start").hidden = !st.open || st.connected;
         $("kn-room-newcode").disabled = !st.open;
+        $("kn-people-btn").hidden = !st.open;
+        if (!st.open) closePeople();
         const btn = $("kn-room-btn");
         btn.hidden = !st.open;
         const extra = st.screens ? " · " + st.screens + (st.screens === 1 ? " screen" : " screens") : "";
@@ -1201,11 +1203,71 @@
         if (!$("kn-join").hidden) renderJoinDialog();
     }
 
+    /* The People window: opens from the top bar, drag it by its title; it remembers where you left it. */
+    function placePeople() {
+        const w = $("kn-people-win");
+        const pos = S.peoplePos;
+        const width = w.offsetWidth || 340;
+        let x, y;
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) { x = pos.x; y = pos.y; }
+        else { const r = $("kn-people-btn").getBoundingClientRect(); x = r.right - width; y = r.bottom + 8; }
+        x = Math.max(8, Math.min(x, window.innerWidth - width - 8));
+        y = Math.max(8, Math.min(y, window.innerHeight - 80));
+        w.style.left = x + "px";
+        w.style.top = y + "px";
+        w.style.right = "auto";
+    }
+    function openPeople() {
+        $("kn-people-win").hidden = false;
+        $("kn-people-btn").classList.add("is-open");
+        $("kn-people-btn").setAttribute("aria-expanded", "true");
+        placePeople();
+    }
+    function closePeople() {
+        $("kn-people-win").hidden = true;
+        $("kn-people-btn").classList.remove("is-open");
+        $("kn-people-btn").setAttribute("aria-expanded", "false");
+    }
+    function wirePeople() {
+        $("kn-people-btn").addEventListener("click", () => ($("kn-people-win").hidden ? openPeople() : closePeople()));
+        $("kn-people-close").addEventListener("click", closePeople);
+        window.addEventListener("resize", () => { if (!$("kn-people-win").hidden) placePeople(); });
+        $("kn-people-head").addEventListener("pointerdown", (e) => {
+            if (e.target.closest("button") || (e.button !== undefined && e.button !== 0)) return;
+            e.preventDefault();
+            const w = $("kn-people-win");
+            const r = w.getBoundingClientRect();
+            const dx = e.clientX - r.left, dy = e.clientY - r.top;
+            const move = (ev) => {
+                const x = Math.max(8, Math.min(ev.clientX - dx, window.innerWidth - w.offsetWidth - 8));
+                const y = Math.max(8, Math.min(ev.clientY - dy, window.innerHeight - 60));
+                w.style.left = x + "px";
+                w.style.top = y + "px";
+                w.style.right = "auto";
+            };
+            const up = () => {
+                window.removeEventListener("pointermove", move);
+                window.removeEventListener("pointerup", up);
+                window.removeEventListener("pointercancel", up);
+                const b = w.getBoundingClientRect();
+                S.peoplePos = { x: Math.round(b.left), y: Math.round(b.top) };
+                save();
+            };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
+        });
+    }
+
     /* Who is in the room: name, device, when they joined, songs added; a switch to make them an admin, and Remove. */
     function renderPeople(st) {
-        const box = $("kn-room-people");
+        const box = $("kn-people-list");
         if (!box) return;
         const people = st.connected ? (st.people || []) : [];
+        const online = people.filter((x) => x.online).length;
+        $("kn-people-btn").textContent = people.length ? "People · " + online : "People";
+        $("kn-people-title").textContent = "People" + (people.length ? " · " + online + " here" + (people.length > online ? ", " + (people.length - online) + " away" : "") : "");
+        $("kn-people-empty").hidden = people.length > 0;
         const sig = JSON.stringify(people);
         if (box.dataset.sig === sig) return;
         box.dataset.sig = sig;
@@ -1451,6 +1513,7 @@
     }
 
     function wireRoom() {
+        wirePeople();
         if (IS_REMOTE) {
             $("kn-room-toggle").closest(".kn-set").hidden = true;
             return;

@@ -359,6 +359,14 @@ body.kn-resizing iframe { pointer-events: none; }
     font: inherit; font-size: 14px; line-height: 1.4;
     color: var(--ui-fg); background: var(--ui-bg-alt); border: 1px solid var(--ui-border); border-radius: 8px;
 }
+/* A floating window (like a layer panel): no backdrop, drag it by its title. */
+.kn-float { position: fixed; z-index: 45; top: 70px; right: 16px; width: 340px; max-width: calc(100vw - 16px); background: #201918; border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+.kn-float[hidden] { display: none; }
+.kn-float-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--ui-border); cursor: move; user-select: none; touch-action: none; border-radius: 10px 10px 0 0; }
+.kn-float-title { font-size: 13px; font-weight: 600; }
+.kn-float-head .kn-x { min-height: 30px; min-width: 30px; padding: 0 6px; cursor: pointer; }
+.kn-float-body { padding: 8px; max-height: min(60vh, 460px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+#kn-people-btn.is-open { border-color: var(--ui-accent); }
 .kn-limit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
 .kn-limit-row small { color: var(--ui-fg-muted); }
 .kn-limit-row input { width: 72px; min-height: 36px; text-align: center; }
@@ -370,7 +378,7 @@ body.kn-resizing iframe { pointer-events: none; }
 .kn-person.is-offline .kn-person-dot { background: #6b6b73; }
 .kn-person-text { flex: 1 1 auto; min-width: 0; }
 .kn-person-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kn-person-sub { font-size: 11px; color: var(--ui-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kn-person-sub { font-size: 11px; color: var(--ui-fg-muted); line-height: 1.35; }
 .kn-person-admin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-fg-muted); flex: 0 0 auto; }
 .kn-person-x { flex: 0 0 auto; min-height: 30px; padding: 2px 8px; font-size: 12px; }
 .kn-empty-list { color: var(--ui-fg-muted); font-size: 12px; padding: 8px 2px; }
