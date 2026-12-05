@@ -370,6 +370,10 @@ The address isn't one the device can reach. When a phone shares its hotspot, it 
 **Phones can't open the room's address**
 Check they're on the same Wi-Fi or hotspot. Hotel, office and café Wi-Fi often stops devices from seeing each other; use a phone or tablet hotspot instead. On a computer, allow Node through the firewall on private networks.
 
+**An extra screen (TV, car) says it can't reach the video page, or shows "The web page at https://erictzh.github.io/… might be temporarily down"**
+
+The video itself plays inside a small page kept on erictzh.github.io, so the screen needs internet and must be able to open that address. On the screen's own browser, open `https://erictzh.github.io/KarokNow/` by hand. If that doesn't open either, the problem is the screen's network, not KarokNow: check that it really has internet (not only Wi-Fi), that its date and time are right (a wrong clock breaks secure pages), and that a router or DNS filter isn't blocking github.io. Switching the screen's DNS to 8.8.8.8 or 1.1.1.1, or trying another network such as a phone hotspot with data, often fixes it. Then press **Try again**.
+
 **A song is skipped and marked ⚠**
 Its uploader doesn't allow it to play on other sites, or it was removed. Find another karaoke version.
 

@@ -630,6 +630,7 @@
         if (flipped && !playing) setTimeout(() => { if (screenMode) follow(); }, PAUSE_WAIT_MS + 30);
     }
 
+    let playerError = "";   // set when the video player page can't be loaded on this screen
     async function startPlayer(muted) {
         if (playerReady) return;
         KN.player.on("state", (st) => {
@@ -743,7 +744,8 @@
         if (!screenMode) return;
         const over = $("g-screen-overlay");
         let small = "", big = "";
-        if (room && !room.hostOnline) big = "Waiting for the main screen…";
+        if (playerError) { small = "Can't show the video here"; big = playerError; }
+        else if (room && !room.hostOnline) big = "Waiting for the main screen…";
         else if (room && room.upNextSoon) { small = "Up next"; big = room.upNextSoon; }
         else if (errorFor && sync && sync.id === errorFor) {
             small = "Can't show this song on this screen · error " + errorCode;
@@ -753,11 +755,13 @@
         $("g-screen-small").textContent = small;
         if (big) $("g-screen-big").textContent = big;
         over.hidden = !big;
+        $("g-screen-retry").hidden = !playerError;
         const muted = !playerReady || KN.player.isMuted();
         $("g-unmute").textContent = muted ? "Unmute" : "Mute";
         $("g-unmute").classList.toggle("is-on", !muted);
         $("g-screen-status").textContent = room && room.hostOnline ? "Extra screen · following the main screen" : "Extra screen";
-        if (errorFor && sync && sync.id === errorFor && room && room.hostOnline) note("YouTube error " + errorCode + ": " + (ERROR_TEXT[errorCode] || "YouTube couldn't play this video here.") + " The main screen can still play it.");
+        if (playerError) note("The video player page didn't load on this screen");
+        else if (errorFor && sync && sync.id === errorFor && room && room.hostOnline) note("YouTube error " + errorCode + ": " + (ERROR_TEXT[errorCode] || "YouTube couldn't play this video here.") + " The main screen can still play it.");
         else if (!room) note("Extra screen · connecting to the room…");
         else if (!room.hostOnline) note("Connected to the room · waiting for the main screen");
         else if (!started) note("Connected · press Start to show the video");
@@ -809,9 +813,14 @@
         started = true;
         $("g-screen-start").hidden = true;
         note("Extra screen · loading YouTube's player…");
+        playerError = "";
         startPlayer(muted).catch((e) => {
-            $("g-screen-big").textContent = "Couldn't load YouTube's player.";
-            note("YouTube's player didn't load: " + ((e && e.message) || "check the internet connection") + ". An old browser may not support it.");
+            // Say it big, so nobody has to read the browser's own error page (or a tiny note in the corner).
+            playerError = KN.player.bridged
+                ? "This screen can't reach the video page on erictzh.github.io. Check that it has internet, that its date and time are right, and that nothing blocks github.io."
+                : "Couldn't load YouTube's player. Check this screen's internet connection.";
+            renderScreen();
+            note("The video player didn't load: " + ((e && e.message) || "check the internet connection"));
         });
         renderScreen();
         wakeBar();
@@ -994,6 +1003,7 @@
     // The small link in the gear pop-up (see guest-display.js).
     document.addEventListener("kn-show-video", () => { if (me.code) setScreenMode(true); });
     $("g-screen-back").addEventListener("click", () => setScreenMode(false));
+    $("g-screen-retry").addEventListener("click", () => location.reload());
     $("g-start-sound").addEventListener("click", () => startScreen(false));
     $("g-start-muted").addEventListener("click", () => startScreen(true));
     $("g-unmute").addEventListener("click", () => {
